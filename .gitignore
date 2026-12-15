@@ -1,0 +1,30 @@
+# Build output
+**/bin/
+**/obj/
+**/dist/
+**/coverage/
+**/TestResults/
+
+# Dependencies and local tooling
+**/node_modules/
+.dotnet/
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/appsettings.Development.json
+**/secrets.json
+
+# Local IDE and logs
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+
+# Source instructions supplied separately; keep them in the workspace, not the public app repo
+/prompt 2.txt
+/promt 1.txt
+/RST_DevSprint_Problem_Statement.pdf
