@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 12:54 PM IST
+**Updated:** 2026-12-15, 12:55 PM IST
 
 ## Scope and development mode
 
@@ -12,7 +12,7 @@
 ## Competition/compliance verification
 
 - Organizer's public Raj School of Technology announcement lists the event on 2026-12-15 at 10:00 AM at Minal Mall, Bhopal: https://in.linkedin.com/company/rajschooloftechnology.
-- Official problem statement p. 1 says development time is 8 hours, giving a 10:00 AM–6:00 PM IST window. At 12:54 PM IST, that window is open. Keep 5:00–6:00 PM for testing, compliance, and submission preparation.
+- Official problem statement p. 1 says development time is 8 hours, giving a 10:00 AM–6:00 PM IST window. At 12:55 PM IST, that window is open. Keep 5:00–6:00 PM for testing, compliance, and submission preparation.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST); metadata time is not proof of statement release. The exact official release timestamp was not found, so creation-within-24-hours remains unverified.
 - Manual step: ask the organizer/coordinator for the exact statement release timestamp and compare it with GitHub repository `created_at` from `GET /repos/peehu06/RST_DevSprint_PrachiNayak`.
 - GitHub collaborator listing currently shows only `peehu06`; `ricrbhopal` is not invited. Manual step: repo Settings > Collaborators and teams > Add people > search `ricrbhopal` > send invitation. Do not mark verified until visible in the collaborator list.
@@ -30,7 +30,8 @@
 - [x] `fe1ae45` — API/frontend scaffold and startup docs; pushed to `main`.
 - [x] `51d22fb` — relational model/migration, API contracts/notices, JWT auth, user/subject/question APIs, and first focused tests; pushed to `main`.
 - [x] `8622b43` — examination management, assignments, eligibility rules, and authoritative deadline calculation; pushed to `main`.
-- [ ] Current milestone: student exam list, attempt start/resume, answer saving, transactional submission/finalization, and results.
+- [x] `60e9a8f` — student exam list, attempt start/resume, answer saving, transactional submission/finalization, and results; pushed to `main`.
+- [ ] Next P0 milestone: student-facing exam workflow, monitoring, role dashboards, Postman collection, and end-to-end preparation.
 
 ## Implemented code
 
