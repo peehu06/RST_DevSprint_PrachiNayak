@@ -1,18 +1,18 @@
 # ExamSphere Judge Preparation
 
-This guide describes the code currently in this repository as of 2026-12-15. It is a code review and demo guide, not a claim that the unfinished database-backed workflows have passed end-to-end testing.
+This guide describes the implementation and verification evidence in this repository as of 2026-12-15. It distinguishes source implementation, executed database/API workflows and still-pending reliability checks.
 
 ## Status at a glance
 
 | Area | Current status | Evidence / limitation |
 |---|---|---|
-| React/Vite frontend | Implemented and production bundle builds | Login and role screens are wired to API routes. No browser-driven end-to-end test has run. |
-| ASP.NET Core API | Implemented; build passes | Controllers, services, DTOs, validation, JWT authorization, rate limits and ProblemDetails are present. |
-| PostgreSQL schema | Initial EF Core migration generated | Local database credentials are unavailable; migration has not been applied. CRUD, transactions, locks, constraints and restart recovery have not been exercised against a live database. |
-| Automated tests | 34/34 xUnit unit tests pass | These test rules, seed definitions and config key mapping, not PostgreSQL concurrency or full HTTP flows. |
-| Runtime smoke checks | Health and Swagger return 200; new protected endpoints return 401 ProblemDetails without a token | Health reports `databaseConfigured: false`; it does not prove database connectivity. |
-| Postman collection | Authored: 27 ordered requests and assertions; both JSON files parse | Not executed because PostgreSQL is unavailable; its assertions are not test evidence yet. |
-| Demo seed/accounts | Opt-in Development seeder is implemented | Not run: local PostgreSQL is unavailable, so there are no seeded records yet. Screenshots remain pending. |
+| React/Vite frontend | Production build passed after the favicon fix; Oxlint passed in the earlier milestone | Edge signed in as all three seeded roles and completed Student attempt, answer save, submission, Examiner publication and Student result visibility. Screenshots are saved under `screenshots/`. |
+| ASP.NET Core API | Implemented; backend build passed in the prior milestone | Controllers, services, DTOs, validation, JWT authorization, rate limits and ProblemDetails are present. Health returned 200 with PostgreSQL configured. |
+| PostgreSQL schema | `InitialCreate` applied to local `examsphere_db` | The existing migration and Development seeder ran successfully. The 27-request API workflow exercised persisted database writes. Agent 2 owns additional integration/concurrency tests. |
+| Automated tests | Prior xUnit run passed 34/34 | Those unit tests do not prove PostgreSQL concurrency, worker restart recovery or all protected-resource cases. Agent 2's PostgreSQL suite is pending. |
+| Runtime smoke checks | Health returned 200; `/auth/me` returned the expected role for all three local accounts | EF migration, seed, Newman and browser requests confirmed database access. Repeated test logins received HTTP 429 with `Retry-After`; automation waited rather than bypassing the configured limit. |
+| Postman collection | Main 27-request collection executed | Newman reported 27/27 requests and 55/55 assertions passing. The separate six-request edge-case collection has not run. |
+| Demo seed/accounts | Opt-in Development seeder ran against PostgreSQL | Three accounts, one subject, ten questions and one exam were created. Password values stayed in ignored local configuration. |
 | Optional SignalR / AI monitoring | Not implemented | Not required for the current core milestone; no face recognition or recording exists. |
 
 ## System in one picture
@@ -45,13 +45,13 @@ The schema models `Users`, `Subjects`, `Questions`, `QuestionOptions`, `Examinat
 - [`API-CONTRACTS.md`](API-CONTRACTS.md): routes, DTO shapes, role rules, errors, and timing promises.
 - [`backend/Program.cs`](backend/Program.cs): dependency injection, JSON enum serialization, Swagger bearer setup, auth, rate limiting, CORS, ProblemDetails and middleware order.
 - [`backend/Data/ApplicationDbContext.cs`](backend/Data/ApplicationDbContext.cs): entity sets, relationships, indexes and database constraints.
-- [`backend/Migrations/20261215063249_InitialCreate.cs`](backend/Migrations/20261215063249_InitialCreate.cs): generated initial schema migration (not yet applied locally).
+- [`backend/Migrations/20261215063249_InitialCreate.cs`](backend/Migrations/20261215063249_InitialCreate.cs): generated initial schema migration, applied to the local PostgreSQL database.
 - [`backend/Models/`](backend/Models/): relational entities and enums.
 - [`backend/Data/LocalEnvironmentConfiguration.cs`](backend/Data/LocalEnvironmentConfiguration.cs) and [`backend/.env.example`](backend/.env.example): local configuration loading/example; real secrets are ignored and must not be committed.
 
 ### Frontend / backend / database communication
 
-At this stage, `apiRequest()` sends JSON to `http://localhost:5080/api` by default and adds `Authorization: Bearer ...` when a token exists. An API controller calls its injected service; the service uses the scoped EF Core `ApplicationDbContext`; Npgsql translates LINQ to PostgreSQL SQL. The response goes back as a DTO. This flow is implemented, but successful database calls remain unverified because no local PostgreSQL login has been configured.
+`apiRequest()` sends JSON to `http://localhost:5080/api` by default and adds `Authorization: Bearer ...` when a token exists. An API controller calls its injected service; the service uses the scoped EF Core `ApplicationDbContext`; Npgsql translates LINQ to PostgreSQL SQL. The response goes back as a DTO. This path is verified by applying the migration, running the Development seed and executing the main Newman workflow against PostgreSQL.
 
 ### Security and validation
 
@@ -59,13 +59,13 @@ At this stage, `apiRequest()` sends JSON to `http://localhost:5080/api` by defau
 
 ### Technical challenge and resolution
 
-The local PostgreSQL service accepts connections but has no working credentials supplied to this workspace. We kept the actual app database as PostgreSQL and generated the EF migration; we did not replace it with an in-memory database or claim integration tests. Configuration can be supplied locally through ignored `backend/.env.local` or .NET environment/user secrets.
+The first blocker was local PostgreSQL authentication. We created the least-privilege `examsphere_app` role and `examsphere_db`, saved credentials only in ignored `backend/.env.local`, and ran the migration and existing seed against PostgreSQL. No SQLite or in-memory database substituted for the application database.
 
 ### Tests and current demo
 
-`dotnet build backend/ExamSphere.Api.csproj --no-restore` passed with 0 warnings and 0 errors. Runtime smoke checks returned `/api/health` 200 and Swagger JSON 200. The health response currently says `databaseConfigured: false`; it checks configuration presence, not successful PostgreSQL connectivity. The migration has not been applied.
+The earlier API build passed with 0 warnings/errors. `GET /api/health` returned 200 with `databaseConfigured: true`; the value indicates configuration presence. Connectivity was separately confirmed by applying `InitialCreate`, seeding data and running live API requests.
 
-**Judge demo:** open `/swagger` to show the contract and bearer-token support, then `/api/health` to show the API process. Be explicit that the live database is not configured in this workspace. Do not demonstrate CRUD as if it persisted.
+**Judge demo:** open `/swagger` to show the contract and bearer-token support, then use the local demo accounts to show persisted role dashboards and exam workflow. Keep the local-only credentials out of screenshots and Git.
 
 **Likely question:** “Why do you have both service validation and database constraints?”
 
@@ -105,9 +105,9 @@ Staff need to see the answer key while students must never receive it. We use se
 
 ### Tests and current demo
 
-`dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj` passed 34/34 unit tests. These include password-hash verification, four-option/single-correct MCQ rules, role/ownership helper rules, deadline/evaluation boundaries, and answer-key DTO shape. PostgreSQL login/CRUD and a real student HTTP payload scan are pending.
+The prior xUnit run passed 34/34 unit tests. The real API/PostgreSQL run authenticated all three seeded roles and the 27-request collection created users, a subject, MCQs and a Student attempt while checking answer-key confidentiality. Administrator update/activation lifecycle coverage and PostgreSQL security/integration tests remain pending.
 
-**Judge demo:** with a configured database and admin account, sign in as Administrator, create an Examiner and Student, then create a subject and four-option question. Sign in as the Examiner and try the other Examiner's subject; the service should deny access. Sign in as a Student and inspect an attempt response: option objects contain only `id`, `text`, `sortOrder`.
+**Judge demo:** sign in as Administrator and show the user list, then as Examiner show the owned question bank. In an authorized Student attempt, inspect the options: each response contains only `id`, `text` and `sortOrder`.
 
 **Likely question:** “If Examiner A has a valid token, what stops them editing Examiner B’s question?”
 
@@ -142,7 +142,7 @@ The total score could be manipulated if taken from the browser. The API calculat
 
 ### Tests and current demo
 
-Unit tests cover exam start eligibility boundaries (unpublished, unassigned, before start and at end) and deadline calculation. API smoke checks confirm the exam routes are in Swagger and anonymous protected calls receive 401. Database-backed draft/publish/assignment flow has not run.
+Unit tests cover exam start eligibility boundaries and deadline calculation. Newman created a scheduled exam, assigned the Student, published it, started an attempt and verified the persisted deadline and server-calculated total marks. PostgreSQL contention/race checks and the early-start edge-case collection remain pending.
 
 **Judge demo:** create a subject and questions, create a draft with a future start/end, assign a Student ID, publish, then log in as that assigned Student. Attempt to assign a non-Student or publish an exam with no active assignments to show server rejection. Requires a migrated/configured database.
 
@@ -185,9 +185,9 @@ The test/build commands initially overlapped and the test compiler could not wri
 
 ### Tests and current demo
 
-34/34 xUnit tests pass. Current cases cover scheduled-end/default deadline, shorter/capped duration, non-positive duration, exact/after-deadline rejection, start eligibility, correct/incorrect/unanswered scoring, pass threshold, cross-question option rejection, safe student option DTO shape, valid ten-question seed definitions, and configuration key mapping. The real worker restart path, transaction contention, and persistence are pending PostgreSQL.
+The prior 34/34 xUnit run covers default/capped deadline calculation, exact/after-deadline rules, eligibility, MCQ scoring, cross-question option rejection and answer-key-safe DTO shape. Newman verified PostgreSQL-backed manual submission, answer persistence, zero for an unanswered question, result calculation, publication and Student visibility. Edge verified answer saving, later resume from persisted state, submission and publication. Background recovery/restart and concurrent writer tests are not yet verified here; Agent 2 owns the integration/concurrency suite.
 
-**Judge demo:** as an assigned Student, start an exam, answer a question, refresh and resume to show persisted state, submit, then sign in as staff and publish the result. For the deadline path, set a short duration and show that an answer request at the deadline receives 409 after automatic finalization. These live demonstrations require PostgreSQL and seeded accounts, neither is configured yet.
+**Judge demo:** as the assigned Student, start or resume the exam, show the persisted selected option and timer, submit, then sign in as the Examiner to publish the result. The exact-deadline and background restart paths are implemented but require separate tests; do not claim they were demonstrated in this browser run.
 
 **Likely question:** “What happens if an answer request lands exactly at the deadline?”
 
@@ -226,7 +226,7 @@ Browser signals are client-generated and can be blocked or spoofed, so they are 
 
 ### Tests and current demo
 
-`npm run build` passed with Vite 8.4.3; `npm run lint` passed with no warnings. Runtime smoke checks returned 200 for health and Swagger; anonymous requests to `/api/dashboards/admin` and `POST /api/attempts/1/activity` returned 401 with `application/problem+json`. Swagger contains the new dashboard and monitoring routes. Backend build passed and the current 34 xUnit tests passed. PostgreSQL-backed dashboard data and activity inserts are not verified.
+The prior frontend build and lint passed. Newman verified database-backed dashboard API responses and a saved activity event reviewed by the owning Examiner. Edge authenticated all three roles and exercised the Administrator dashboard/user screen, Examiner dashboard/content/exam/results screens and Student dashboard/exam/attempt/results screens. It completed answer saving, submission, result publication and Student result visibility. Browser-generated monitoring-event persistence remains a separate check.
 
 **Judge demo:** after database setup, sign in by role and show that each dashboard exposes its own counts. As a Student, open an attempt and switch tabs or use copy/context menu; show the visible notice. As authorized staff, open the exam Activity view. Explain that it is review-only. Publish a result and show that it then appears to the Student.
 
@@ -234,7 +234,7 @@ Browser signals are client-generated and can be blocked or spoofed, so they are 
 
 **Short English answer:** “No. We log disclosed browser signals for human review; there is no automatic penalty logic.”
 
-## Milestone 6 — Postman workflow artifact (authored, execution pending)
+## Milestone 6 — Postman workflow artifact and live API execution
 
 ### What, how and why
 
@@ -250,11 +250,11 @@ Requests send the same JSON DTOs and bearer tokens used by the React frontend an
 
 ### Technical challenge, test evidence and live use
 
-Postman has no useful happy-path response without a migrated database and Administrator login. We authored the request chain and parsed both JSON files, but have **not** run the collection or verified those assertions against the API. Do not call them passing tests. Import both files, select **ExamSphere local**, enter a local Administrator login, and run against a disposable PostgreSQL database after the migration is applied.
+The first Newman runs exposed two issues: one diagnostic run used a base URL without `/api`, and three collection items had duplicate JSON `event` keys so their pre-request scripts were discarded. The collection items were corrected to keep pre-request and test scripts in one `event` array. With the documented `/api` base URL, the actual result was **27/27 requests, 55/55 assertions, zero failures** against the Development API and PostgreSQL. The separate six-request requirements edge-case collection is pending execution.
 
 **Likely question:** “Have these Postman tests passed?”
 
-**Short English answer:** “The 27-request collection is authored and JSON-validated, but it has not run; PostgreSQL credentials and an initialized database are still required.”
+**Short English answer:** “The main 27-request Newman collection passed all 55 assertions against the PostgreSQL-backed API. The separate edge-case collection is still pending.”
 
 ## Milestone 7 — Safe opt-in Development demo seeding
 
@@ -293,10 +293,10 @@ if (builder.Configuration.GetValue<bool>("Seed:Enabled"))
 }
 ```
 
-- `Seed:Enabled` false/missing ho toh seeder skip hota hai.
-- Flag true ho toh next check environment verify karta hai; Production mein startup fail hota hai.
-- `CreateAsyncScope()` scoped `ApplicationDbContext` ke liye sahi lifetime banata hai.
-- `GetRequiredService` DI se registered `DemoDataSeeder` leta hai; `SeedAsync()` actual seed workflow chalata hai.
+- If `Seed:Enabled` is false or missing, seeding is skipped.
+- If the flag is true, the next check requires the Development environment; Production startup fails.
+- `CreateAsyncScope()` provides the correct lifetime for scoped dependencies such as `ApplicationDbContext`.
+- `GetRequiredService` resolves the registered `DemoDataSeeder`, and `SeedAsync()` runs the seed workflow.
 
 From `backend/Data/LocalEnvironmentConfiguration.cs`:
 
@@ -304,7 +304,7 @@ From `backend/Data/LocalEnvironmentConfiguration.cs`:
 public static string NormalizeKey(string key) => key.Replace("__", ConfigurationPath.KeyDelimiter, StringComparison.Ordinal);
 ```
 
-Hinglish: `.env.local` mein `Seed__Enabled` ya `ConnectionStrings__DefaultConnection` likha hota hai. Yeh line `__` ko .NET ke `:` delimiter mein badalti hai, jisse configuration lookup `Seed:Enabled` aur `ConnectionStrings:DefaultConnection` ko sahi value deta hai.
+Local `.env.local` uses keys such as `Seed__Enabled` and `ConnectionStrings__DefaultConnection`. This method replaces `__` with .NET's `:` delimiter so configuration lookups such as `Seed:Enabled` and `ConnectionStrings:DefaultConnection` resolve correctly.
 
 ### Security and validation
 
@@ -314,15 +314,15 @@ Seeding is disabled unless an explicit local flag is set and is rejected outside
 
 The existing `.env.local` parser initially preserved double underscores, which would not be interpreted as nested keys by the in-memory configuration provider. `NormalizeKey` now converts `__` to `:`; the design-time EF factory uses the normalized connection-string key too. The backend build passes with 0 warnings/errors and the test suite passes 34/34, including tests for ten valid four-option seed questions and configuration key mapping.
 
-The seeder has **not** run against PostgreSQL because this workspace still has no working local DB credentials and no applied migration. Therefore no demo account, subject, question or exam record has been created in a live database yet.
+The seeder ran successfully in Development after applying the migration. Startup reported three role accounts, one subject, ten questions and one exam. The three local seed accounts authenticated and each returned the expected role from protected `/api/auth/me`.
 
 ### Live demo steps and judge question
 
-After a local database is available: copy `backend/.env.example` to ignored `backend/.env.local`; enter distinct demo emails and a strong password; set `Seed__Enabled=true`; apply the EF migration; start the API in Development; then log in with each configured email and the local demo password. Confirm the logs say only that demo data is ready, not print credentials. Disable seeding after initial setup.
+For a live judge demo, start PostgreSQL 17, the API at port 5080 and Vite at port 5173. Sign in using the three local demo emails and the password configured in ignored `backend/.env.local`; never disclose that password in the demo or commit it. The current Development seed contains a published exam assigned to the demo Student.
 
 **Likely question:** “Are the demo users/passwords hard-coded, and has this seed been run?”
 
-**Short English answer:** “No credentials are hard-coded. An opt-in Development seeder reads local settings and hashes the password; its unit-tested source is ready, but it has not run because PostgreSQL is not configured.”
+**Short English answer:** “The credentials are local-only. The Development seeder hashes the configured password and successfully created the demo accounts, question bank and assigned exam in PostgreSQL.”
 
 ## Milestone 8 — README, architecture and ER documentation
 
@@ -339,7 +339,7 @@ The top-level README now reflects the actual implementation and evidence rather 
 - [`docs/ER-DIAGRAM.md`](docs/ER-DIAGRAM.md): entity relationships and model constraints.
 - [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md): local DB, migration and opt-in demo seed instructions.
 
-This is a documentation milestone; it does not change API/database behavior. A live demo still needs the local migration/seed setup. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The actual backend/frontend/unit test evidence remains 0-warning build, 34/34 xUnit, frontend build/lint; PostgreSQL behavior is still unverified.
+This documentation milestone does not change API/database behavior. The migration, seed and main API workflow are now verified against local PostgreSQL. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The 34/34 xUnit and frontend build/lint results are from the earlier implementation milestone; Agent 2's additional PostgreSQL integration tests are pending.
 
 ## Milestone 9 — Browser login-page render before database setup
 
@@ -348,6 +348,47 @@ Microsoft Edge loaded the running Vite frontend and rendered the login page at 1
 **Likely question:** “Where can I see how a saved answer connects to its result?”
 
 **Short English answer:** “`ER-DIAGRAM.md` shows StudentAnswer linked to its attempt, question and selected option; the attempt can have one result, enforced by a unique index.”
+
+## Milestone 10 — PostgreSQL setup, EF migration, Development seed and Newman
+
+### What, how and why
+
+The local database blocker was resolved using PostgreSQL 17. A least-privilege `examsphere_app` role owns `examsphere_db`; the role is not a superuser and cannot create roles or databases. The existing `20261215063249_InitialCreate` EF migration was applied, then the existing Development-only seeder created three role accounts, one owned subject, ten questions and one assigned published exam. The actual PostgreSQL database remained in use throughout; SQLite, mocks and in-memory storage were not substituted.
+
+The API started in Development at port 5080 with connection settings in ignored `backend/.env.local`. The API reported `databaseConfigured=true`; the successful migration, seed, role logins and Newman requests confirm working database access beyond that configuration flag.
+
+### Files and methods
+
+- [`backend/Data/ApplicationDbContextFactory.cs`](backend/Data/ApplicationDbContextFactory.cs): supplies the normalized local connection string to EF tooling.
+- [`backend/Migrations/20261215063249_InitialCreate.cs`](backend/Migrations/20261215063249_InitialCreate.cs): creates the relational schema and constraints.
+- [`backend/Data/DemoDataSeeder.cs`](backend/Data/DemoDataSeeder.cs), `SeedAsync`: creates missing local accounts/data in Development and then publishes the exam through `IExamService`.
+- [`backend/Program.cs`](backend/Program.cs): invokes the seeder only when `Seed:Enabled` is true in Development.
+- [`postman/ExamSphere.postman_collection.json`](postman/ExamSphere.postman_collection.json): 27-request real role workflow and assertions.
+- [`PROGRESS.md`](PROGRESS.md) and [`REQUIREMENTS-CHECKLIST.md`](REQUIREMENTS-CHECKLIST.md): record exact run outcomes and remaining checks.
+
+### Actual checks and technical challenge
+
+EF Core 10.0.15 applied the migration successfully. The seeder logged the expected counts. Administrator, Examiner and Student each logged in; a protected `/api/auth/me` returned the matching role. Newman completed **27/27 requests and 55/55 assertions with zero failures** against PostgreSQL. The request chain created an Examiner and Student, subject, MCQs, exam, assignment, attempt, answer, activity, result and publication.
+
+The first Newman runs exposed a temporary base URL missing `/api` and duplicate JSON `event` keys that discarded pre-request scripts. The base URL was corrected and the three event arrays were merged; the final run executed all three pre-request scripts. The separate six-request requirements edge-case collection remains unrun.
+
+### Security and demo guidance
+
+The real app password and demo password remain in ignored `backend/.env.local`; no credential or JWT is included in this guide. The app role is restricted to the database it owns. Development seed accounts use ASP.NET Core password hashing. When the Development JWT signing key is unset, the existing startup code generates one for that process; restarting the API invalidates older local tokens. Production requires a configured signing key.
+
+**Short English answer:** “We created a restricted PostgreSQL role and database, applied the EF migration, seeded local demo data, and ran the 27-request Newman workflow against the real database. The main collection passed 55 assertions.”
+
+## Milestone 11 — Real browser workflow and screenshots
+
+Microsoft Edge opened the running Vite app and PostgreSQL-backed API. Browser automation signed in as Administrator, Examiner and Student. It verified the Administrator dashboard and user screen; Examiner dashboard, owned question bank and exam list; Student dashboard and assigned-exam list; Student attempt creation and later resume; saved-answer state; manual submission; Examiner result publication; and Student visibility of the published result. The workflow used the actual app and API, with PostgreSQL persisting the attempt, answer and result.
+
+Current captures include [`screenshots/admin-dashboard.png`](screenshots/admin-dashboard.png), [`screenshots/examiner-content.png`](screenshots/examiner-content.png), [`screenshots/student-answer-saved.png`](screenshots/student-answer-saved.png), [`screenshots/student-submission.png`](screenshots/student-submission.png), [`screenshots/examiner-published-result.png`](screenshots/examiner-published-result.png) and [`screenshots/student-published-result.png`](screenshots/student-published-result.png). These show only local demo data.
+
+Repeated browser logins triggered the API's five-per-minute login limit; automation honored the returned `Retry-After: 60` and retried after the wait. The functional workflow passed. The console 404 was the browser's automatic `/favicon.ico` request because the page did not reference the existing `frontend/public/favicon.svg`; `frontend/index.html` now links that icon. A follow-up Edge check returned `/favicon.svg` with HTTP 200 and no failed resources. The browser run did not verify monitoring-event persistence; Newman verified the activity endpoint separately.
+
+**Short English answer:** “We signed in through the real browser for all three roles and completed the Student attempt through result publication. The API stored the answer and result in PostgreSQL, and the Student saw the result only after the Examiner published it.”
+
+**Understanding check:** “When the browser resumed the attempt, what showed that an answer survived the new session, and which server-side checks still decide whether a late answer can be saved?”
 
 ## Important snippets from the actual code
 
@@ -377,7 +418,7 @@ var subject = await GetManageableSubjectAsync(request.SubjectId, role, userId, c
 if (!subject.IsActive) throw DomainException.Conflict("Questions cannot be added to an inactive subject.");
 ```
 
-`GetManageableSubjectAsync` loads the requested subject and calls `EnsureSubjectOwner`. That calls `ResourceAccessRules.EnsureManagerCanAccessOwnedResource(role, subject.OwnerUserId, userId)`. Hinglish: “Token valid hai, but resource ka owner bhi match hona chahiye; Examiner doosre examiner ke subject par question add nahi kar sakta.”
+`GetManageableSubjectAsync` loads the requested subject and calls `EnsureSubjectOwner`. That calls `ResourceAccessRules.EnsureManagerCanAccessOwnedResource(role, subject.OwnerUserId, userId)`. A valid token alone is insufficient: the Examiner's ID must match the subject owner, or the API returns 403.
 
 ### 3. Server calculates and caps an attempt deadline
 
@@ -437,7 +478,7 @@ From `backend/DTOs/AttemptDtos.cs`:
 public sealed record StudentOptionResponse(int Id, string Text, int SortOrder);
 ```
 
-The DTO has no `IsCorrect` property or correct-option ID. `ExamAttemptService.ToAttemptResponse` maps options into this type. Hinglish: “Entity mein answer key stored hai, lekin Student ko entity serialize nahi karte; safe DTO banake sirf option ID, text aur order bhejte hain.”
+The DTO has no `IsCorrect` property or correct-option ID. `ExamAttemptService.ToAttemptResponse` maps options into this type. The answer key stays in the database entity, but the Student response contains only the option ID, text and order.
 
 ### 6. PostgreSQL constraints prevent duplicate results
 
@@ -453,7 +494,7 @@ modelBuilder.Entity<ExamResult>(entity =>
 });
 ```
 
-EF will generate a unique index on `ExamAttemptId`; the attempt service also checks for an existing result and finalizes inside a transaction. Hinglish: “Service idempotency handle karti hai; unique DB index last line of defense hai.” This constraint exists in the migration but has not yet been applied to a local PostgreSQL database.
+EF generated and applied a unique index on `ExamAttemptId`; the attempt service also checks for an existing result and finalizes inside a transaction. The unique index is the final database guard against duplicate results. The duplicate-finalization race still needs PostgreSQL concurrency testing.
 
 ### 7. Frontend sends the token and handles ProblemDetails
 
@@ -478,10 +519,10 @@ const payload = response.status === 204 ? null : await response.json().catch(() 
 if (!response.ok) throw new Error(payload?.detail || payload?.title || `Request failed (${response.status}).`)
 ```
 
-- Token mila hai toh standard Bearer header attach hota hai.
-- JSON body ho tabhi JSON content type/body bhejte hain.
-- `204` response mein body nahi hoti, isliye parse skip hota hai.
-- Error response mein API ka safe `detail` ya `title` UI ko milta hai.
+- When a token is present, the client adds the standard Bearer authorization header.
+- It sends a JSON content type and serialized body only when a request includes a body.
+- A `204` response has no body, so JSON parsing is skipped.
+- For an API error, the UI displays the safe ProblemDetails `detail` or `title` value.
 
 ## Judge questions: short answer practice
 
@@ -489,27 +530,25 @@ if (!response.ok) throw new Error(payload?.detail || payload?.title || `Request 
 2. **How do you prevent a second result?** — “Finalization is transactional and idempotent, and PostgreSQL has a unique result-per-attempt index.”
 3. **What is returned for an unanswered question?** — “It receives zero marks and increments the unanswered count.”
 4. **Can an Examiner read another Examiner’s result or activity log?** — “No. The service filters both by the examination’s subject owner.”
-5. **Does `health: ok` mean PostgreSQL is working?** — “No. The current health endpoint reports whether a connection string is configured; database connectivity still needs a live query.”
-6. **Which tests prove database row-lock behavior?** — “None yet. The unit suite passes, but PostgreSQL integration/concurrency tests are pending because credentials are not configured.”
-7. **What if the finalization worker was down at the deadline?** — “Late answer/read/submit paths also finalize on demand, and the worker scans overdue attempts at startup; the actual restart scenario still needs PostgreSQL verification.”
+5. **Does `health: ok` mean PostgreSQL is working?** — “No. Health reports whether the connection string is configured. We separately verified access by applying the migration, seeding data and running Newman against PostgreSQL.”
+6. **Which tests prove database row-lock behavior?** — “Newman proves the sequential API workflow. Agent 2 owns the PostgreSQL integration and concurrency suite, so I will not claim row-lock contention passed until those results are recorded.”
+7. **What if the finalization worker was down at the deadline?** — “The code scans overdue attempts at startup, and late answer/read/submit paths can finalize on demand. The actual process-restart recovery scenario still needs PostgreSQL verification.”
 
-## Current demo prerequisites and honest live walkthrough
+## Live judge walkthrough
 
-The source currently has no configured local database, no applied migration, and no seeded records. Before promising a complete live workflow, configure PostgreSQL locally without committing credentials, apply the migration, enable the Development-only seeder with local values, then run the browser/API flow and record the real result in `PROGRESS.md`.
+PostgreSQL, the migration and Development seed are ready. Start the API at port 5080 and Vite at port 5173 if they are not already running. Use the local account emails listed in `backend/.env.local`; the shared demo password is not printed here. Do not copy the local environment file into Git or a public Postman export.
 
-Once those prerequisites are met, a good walkthrough is:
-
-1. Sign in as Administrator; create an Examiner and Student.
-2. Sign in as the Examiner; create a subject, four-option MCQ and a scheduled exam; assign the Student and publish.
-3. Sign in as the Student; start the exam, save an answer, refresh and resume; show the deadline and answer-key-free options.
-4. Trigger one browser activity event and show the visible notice; explain that it is review-only.
-5. Submit, return to staff, publish the result, and show that the Student can then read it.
-6. Use Swagger or Postman for an anonymous/unauthorized call and show the 401/403 ProblemDetails response.
+1. Sign in as Administrator and show the database-backed dashboard and user list.
+2. Sign in as Examiner and show the owned Mathematics subject, question bank and published exam. Open Results to show the published result.
+3. Sign in as Student and show the assigned exam's submitted state and the published result in My results.
+4. Use [`screenshots/student-answer-saved.png`](screenshots/student-answer-saved.png) to show the active timer, persisted answer count and answer-safe options. The current seeded attempt is already submitted, so do not claim it can be reopened.
+5. In Swagger or Postman, demonstrate an anonymous 401 or role-denied 403. The main Newman workflow already records these checks.
 
 ## Pending work and statements to avoid
 
-- Do not say PostgreSQL migration, CRUD, locking, concurrency, or worker restart recovery has been integration-tested.
-- Do not say Postman tests, live demo seed/account creation, or browser end-to-end tests are complete yet. The seeder source is implemented, but has not run against PostgreSQL.
+- The main Postman workflow and primary browser exam/result workflow are verified. Do not claim the separate six-request edge-case collection, automatic-finalization restart recovery, PostgreSQL contention/concurrency or browser-generated monitoring-event persistence has passed.
+- The favicon 404 was fixed and a follow-up browser resource check passed. The edge-case collection and reliability tests remain pending.
+- The exact official problem release timestamp is still unverified; see `PROGRESS.md` before claiming the repository met the 24-hour creation window.
 - Do not say optional SignalR or AI monitoring exists; it does not.
 - Do not describe browser monitoring as tamper-proof or proof of cheating.
 - GitHub confirms `ricrbhopal` has write access. The exact official PDF release time is still needed to compare against repository creation time; see `PROGRESS.md`.

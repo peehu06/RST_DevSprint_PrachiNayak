@@ -4,12 +4,12 @@ ExamSphere is a role-based examination application built for the RST DevSprint. 
 
 ## Current verification status
 
-- ASP.NET Core API build: passed, 0 warnings/errors.
-- xUnit suite: 34/34 passed.
-- React production build and Oxlint: passed.
-- Runtime smoke: health and Swagger returned 200; anonymous protected dashboard/monitoring requests returned 401 ProblemDetails.
-- Browser smoke: Microsoft Edge rendered the login page; interactive browser checks confirmed required Email and Password validation. The screenshot is below. Authentication and all database-backed UI flows remain unverified until PostgreSQL is initialized.
-- PostgreSQL is not configured in the current workspace. The EF migration has not been applied, so database CRUD, seeding, concurrency, Postman and browser end-to-end flows remain unverified.
+- ASP.NET Core build passed in the earlier implementation milestone; the xUnit run passed 34/34 tests. React production build passed again after the favicon fix; Oxlint passed in the earlier milestone.
+- PostgreSQL 17 is running locally. The `examsphere_app` role owns `examsphere_db`; EF migration `20261215063249_InitialCreate` applied successfully and the Development seeder created three role accounts, one subject, ten questions and one assigned exam.
+- `GET /api/health` returned 200 with PostgreSQL configured. Administrator, Examiner and Student each authenticated, and protected `/api/auth/me` returned the matching role.
+- Newman ran the main 27-request workflow against the PostgreSQL-backed API: 27 requests, 55 assertions, zero failures. The six-request edge-case collection also passed all 10 assertions, including duplicate-submit safety and pre-window rejection. A separate one-minute exam verified worker-driven automatic finalization.
+- Microsoft Edge browser testing signed in as all three roles and exercised the Student attempt, answer save, submission, Examiner result publication and Student result visibility. Screenshots are in `screenshots/`. The browser run found a missing favicon link; `frontend/index.html` now points to the existing SVG icon, and a follow-up browser check returned the icon with HTTP 200 and no failed resources.
+- PostgreSQL concurrency/restart-recovery integration tests remain pending with Agent 2; the six-request Postman edge-case collection and final competition compliance audit are also pending.
 
 See [PROGRESS.md](PROGRESS.md) for the live work log, [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced evidence, and [JUDGE-PREPARATION.md](JUDGE-PREPARATION.md) for a code-level walkthrough and demo limitations.
 
@@ -35,11 +35,50 @@ flowchart LR
 
 More detail: [architecture and request flow](docs/ARCHITECTURE.md), [ER diagram and constraints](docs/ER-DIAGRAM.md), [API endpoint documentation](docs/API-DOCUMENTATION.md), [secure local PostgreSQL setup](docs/POSTGRESQL-LOCAL-SETUP.md), [API contracts](API-CONTRACTS.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
+## API endpoints
+
+The API uses `http://localhost:5080/api`. `POST /auth/login` is public; send the returned token on protected requests as `Authorization: Bearer <accessToken>`. The API checks token signature, issuer, audience and expiry, then confirms the account is active and still has the token's role.
+
+| Area | Main routes |
+|---|---|
+| Authentication | `GET /health`, `POST /auth/login`, `GET /auth/me` |
+| Users | `GET/POST /users`, `GET/PUT /users/{id}`, `POST /users/{id}/activate`, `POST /users/{id}/deactivate` |
+| Subjects and questions | `GET/POST /subjects`, `GET/PUT/DELETE /subjects/{id}`, `GET/POST /questions`, `GET/PUT/DELETE /questions/{id}` |
+| Exams and assignments | `GET/POST /exams`, `GET/PUT /exams/{id}`, `PUT /exams/{id}/assignments`, `POST /exams/{id}/publish`, `POST /exams/{id}/unpublish` |
+| Student workflow | `GET /student/exams`, `POST /exams/{id}/attempts/start`, `GET /attempts/{id}`, `PUT /attempts/{id}/answers/{questionId}`, `POST /attempts/{id}/submit`, `GET /attempts/{id}/result` |
+| Results and monitoring | `GET /results`, `POST /results/{id}/publish`, `POST /attempts/{id}/activity`, `GET /exams/{id}/activity` |
+| Dashboards | `GET /dashboards/admin`, `GET /dashboards/examiner`, `GET /dashboards/student` |
+
+Login request:
+
+```json
+{ "email": "admin@example.test", "password": "<local-demo-password>" }
+```
+
+Successful response (token shortened):
+
+```json
+{
+  "accessToken": "<jwt>",
+  "tokenType": "Bearer",
+  "expiresAtUtc": "<UTC timestamp>",
+  "user": { "id": 1, "fullName": "Demo Administrator", "email": "admin@example.test", "role": "Administrator" }
+}
+```
+
+All errors use Problem Details JSON. See [the complete API reference](docs/API-DOCUMENTATION.md) and [API contracts](API-CONTRACTS.md) for request/response schemas, role scopes, timing rules and error examples.
+
 ## Screenshot
 
-This is an actual Microsoft Edge render of the login screen before PostgreSQL setup. It confirms the frontend loads; it does not demonstrate successful authentication or a database-backed workflow.
+The first image is the pre-database login render. The later images are current PostgreSQL-backed browser screens from the live workflow.
 
 ![ExamSphere login screen before PostgreSQL setup](screenshots/login-pre-database.png)
+
+![Administrator dashboard backed by PostgreSQL](screenshots/admin-dashboard.png)
+
+![Student exam attempt with persisted answer state](screenshots/student-answer-saved.png)
+
+![Published result visible to the Student](screenshots/student-published-result.png)
 
 ## Run locally
 
@@ -91,4 +130,12 @@ These unit/build checks do not replace PostgreSQL integration or browser end-to-
 
 ## Postman
 
-Import `postman/ExamSphere.postman_collection.json` and `postman/ExamSphere.postman_environment.json`, select **ExamSphere local**, and follow [Postman setup](postman/README.md). The collection covers the intended role workflow and negative cases, but has not yet been executed because the current workspace has no initialized PostgreSQL database.
+Import the [27-request workflow collection](postman/ExamSphere.postman_collection.json) and [local environment template](postman/ExamSphere.postman_environment.json), select **ExamSphere local**, and follow [Postman setup](postman/README.md). Against PostgreSQL, the main collection passed 27 requests and 55 assertions; the six-request [requirements edge-case collection](postman/ExamSphere.requirement-edge-cases.postman_collection.json) passed 10 assertions for repeat submission, one-result persistence and pre-window rejection.
+
+## Development demo accounts
+
+After the optional Development seeder runs, the local accounts are `admin@example.test`, `examiner@example.test` and `student@example.test`. They use the local-only `Seed__DemoPassword` from ignored `backend/.env.local`; the password is deliberately excluded from Git and public documentation.
+
+## Future improvements
+
+Possible next steps include multi-section exams, richer reporting and optional real-time activity updates. Browser monitoring remains best-effort and the recorded signals are for staff review.

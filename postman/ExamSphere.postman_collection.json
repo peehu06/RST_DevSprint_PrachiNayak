@@ -46,7 +46,7 @@
     },
     {
       "name": "03 Create Examiner account",
-      "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const suffix = Date.now();", "pm.environment.set('examinerEmail', `examiner.${suffix}@example.test`);", "pm.environment.set('examinerPassword', `Local_Examiner_${suffix}_A9!`);"] } }],
+      "event": [{"listen":"prerequest","script":{"type":"text/javascript","exec":["const suffix = Date.now();","pm.environment.set('examinerEmail', `examiner.${suffix}@example.test`);","pm.environment.set('examinerPassword', `Local_Examiner_${suffix}_A9!`);"]}},{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Examiner account created', () => pm.response.to.have.status(201));","const body = pm.response.json();","pm.environment.set('examinerId', String(body.id));","pm.test('password hash is not returned', () => pm.expect(body).not.to.have.property('passwordHash'));"]}}],
       "request": {
         "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
         "method": "POST",
@@ -54,12 +54,12 @@
         "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Examiner\",\n  \"email\": \"{{examinerEmail}}\",\n  \"password\": \"{{examinerPassword}}\",\n  \"role\": \"Examiner\"\n}", "options": { "raw": { "language": "json" } } },
         "url": "{{baseUrl}}/users"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Examiner account created', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "pm.environment.set('examinerId', String(body.id));", "pm.test('password hash is not returned', () => pm.expect(body).not.to.have.property('passwordHash'));"] } }],
+
       "response": []
     },
     {
       "name": "04 Create Student account",
-      "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const suffix = Date.now();", "pm.environment.set('studentEmail', `student.${suffix}@example.test`);", "pm.environment.set('studentPassword', `Local_Student_${suffix}_B7!`);"] } }],
+      "event": [{"listen":"prerequest","script":{"type":"text/javascript","exec":["const suffix = Date.now();","pm.environment.set('studentEmail', `student.${suffix}@example.test`);","pm.environment.set('studentPassword', `Local_Student_${suffix}_B7!`);"]}},{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Student account created', () => pm.response.to.have.status(201));","pm.environment.set('studentId', String(pm.response.json().id));"]}}],
       "request": {
         "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
         "method": "POST",
@@ -67,7 +67,7 @@
         "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Student\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\",\n  \"role\": \"Student\"\n}", "options": { "raw": { "language": "json" } } },
         "url": "{{baseUrl}}/users"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Student account created', () => pm.response.to.have.status(201));", "pm.environment.set('studentId', String(pm.response.json().id));"] } }],
+
       "response": []
     },
     {
@@ -125,7 +125,7 @@
     },
     {
       "name": "10 Create scheduled exam",
-      "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const now = Date.now();", "pm.environment.set('startsAtUtc', new Date(now - 60_000).toISOString());", "pm.environment.set('endsAtUtc', new Date(now + 60 * 60_000).toISOString());"] } }],
+      "event": [{"listen":"prerequest","script":{"type":"text/javascript","exec":["const now = Date.now();","pm.environment.set('startsAtUtc', new Date(now - 60_000).toISOString());","pm.environment.set('endsAtUtc', new Date(now + 60 * 60_000).toISOString());"]}},{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('draft exam created with server-calculated marks', () => pm.response.to.have.status(201));","const body = pm.response.json();","pm.environment.set('examId', String(body.id));","pm.test('total marks come from the two stored questions', () => pm.expect(body.totalMarks).to.eql(3));"]}}],
       "request": {
         "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] },
         "method": "POST",
@@ -133,7 +133,7 @@
         "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman timed exam {{studentId}}\",\n  \"description\": \"Automated API workflow\",\n  \"instructions\": \"Answer the questions and submit once.\",\n  \"subjectId\": {{subjectId}},\n  \"questionIds\": [{{questionId}}, {{secondQuestionId}}],\n  \"passingMarks\": 2,\n  \"startsAtUtc\": \"{{startsAtUtc}}\",\n  \"endsAtUtc\": \"{{endsAtUtc}}\",\n  \"durationMinutes\": 10\n}", "options": { "raw": { "language": "json" } } },
         "url": "{{baseUrl}}/exams"
       },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('draft exam created with server-calculated marks', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "pm.environment.set('examId', String(body.id));", "pm.test('total marks come from the two stored questions', () => pm.expect(body.totalMarks).to.eql(3));"] } }],
+
       "response": []
     },
     {
