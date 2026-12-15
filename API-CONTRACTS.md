@@ -20,7 +20,7 @@ This file defines the JSON contract before role-based feature endpoints are impl
 }
 ```
 
-- Planned limits: login 5 requests/minute/IP; activity events 60 requests/minute/attempt. Return `429 Too Many Requests` with `Retry-After` when limited.
+- Configured limits: login 5 requests/minute/IP; activity events 60 requests/minute/user-and-attempt. Return `429 Too Many Requests` with `Retry-After` when limited.
 - Exam questions, options, marks and answer keys become immutable when published or once an attempt exists. Student DTOs never contain `isCorrect`, answer keys, or scoring metadata.
 
 ## Health and authentication
@@ -110,11 +110,15 @@ Exams are editable while drafts and before any attempt. First publication requir
 |---|---|---|---|
 | `GET /results` | Administrator (all); Examiner (owned exams); Student (own published only) | None | Role-scoped `ResultResponse[]` |
 | `POST /results/{resultId}/publish` | Administrator; owning Examiner | None | `ResultResponse` |
-| `GET /exams/{examId}/activity` | Administrator; owning Examiner | Optional student filter | `ActivityLogResponse[]` |
+| `GET /exams/{examId}/activity` | Administrator; owning Examiner | Optional `studentId` | `ActivityLogResponse[]` |
 | `POST /attempts/{attemptId}/activity` | Owning active Student; rate limited | `{ "eventType": "TabHidden", "warningShown": true }` | 201 `ActivityLogResponse` |
-| `GET /dashboards/admin` | Administrator | None | Database-backed `AdminDashboardResponse` |
-| `GET /dashboards/examiner` | Examiner | None | Owned-exam `ExaminerDashboardResponse` |
-| `GET /dashboards/student` | Student | None | Own assigned-exam/result `StudentDashboardResponse` |
+| `GET /dashboards/admin` | Administrator | None | `AdminDashboardResponse` |
+| `GET /dashboards/examiner` | Examiner | None | `ExaminerDashboardResponse` |
+| `GET /dashboards/student` | Student | None | `StudentDashboardResponse` |
+
+`ActivityLogResponse`: `{ "id": 22, "examId": 4, "attemptId": 9, "studentId": 7, "studentFullName": "Student One", "eventType": "TabHidden", "receivedAtUtc": "...Z", "warningShown": true }`. The client does not send a timestamp; the API uses its `TimeProvider` clock. The endpoint accepts only the owner of an active attempt before its deadline and applies the `monitoring` rate-limit policy.
+
+Dashboard DTOs contain counts from the authenticated role's authorized database scope: administrators see total/active users by role, subjects, questions, exams, active attempts and unpublished results; examiners see owned-subject/exam/question counts, active attempts and unpublished results; students see their assigned/upcoming exams, active/completed attempts and published results. No placeholder or sample metrics are returned.
 
 Activity `eventType` is one of `TabHidden`, `WindowBlurred`, `FullscreenExited`, `CopyAttempted`, `PasteAttempted`, or `ContextMenuOpened`. Server receipt time is authoritative. These events are review signals, not proof of misconduct.
 

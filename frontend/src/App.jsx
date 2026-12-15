@@ -1,87 +1,155 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, CircleCheck, GraduationCap, LoaderCircle, Server } from 'lucide-react'
+import {
+  Activity, BookOpenCheck, ChartNoAxesCombined, ClipboardList, FileCheck2,
+  GraduationCap, LogOut, Server, Users,
+} from 'lucide-react'
+import { apiBase } from './lib/api.js'
+import DashboardView from './components/DashboardView.jsx'
+import ContentView from './components/ContentView.jsx'
+import ExamAttemptView from './components/ExamAttemptView.jsx'
+import ExamsView from './components/ExamsView.jsx'
+import LoginView from './components/LoginView.jsx'
+import ResultsView from './components/ResultsView.jsx'
+import StudentExamsView from './components/StudentExamsView.jsx'
+import UsersView from './components/UsersView.jsx'
+import { Button } from './components/ui.jsx'
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5080/api').replace(/\/$/, '')
+const sessionKey = 'examsphere.session'
+
+function readSession() {
+  try {
+    const session = JSON.parse(window.sessionStorage.getItem(sessionKey) || 'null')
+    if (!session?.accessToken || !session?.user || new Date(session.expiresAtUtc) <= new Date()) return null
+    return session
+  } catch {
+    return null
+  }
+}
+
+const navigation = {
+  Administrator: [
+    ['overview', 'Overview', ChartNoAxesCombined],
+    ['users', 'Users', Users],
+    ['content', 'Subjects & questions', BookOpenCheck],
+    ['exams', 'Examinations', ClipboardList],
+    ['results', 'Results', FileCheck2],
+  ],
+  Examiner: [
+    ['overview', 'Overview', ChartNoAxesCombined],
+    ['content', 'Subjects & questions', BookOpenCheck],
+    ['exams', 'Examinations', ClipboardList],
+    ['results', 'Results', FileCheck2],
+  ],
+  Student: [
+    ['overview', 'Overview', ChartNoAxesCombined],
+    ['exams', 'My examinations', ClipboardList],
+    ['results', 'My results', FileCheck2],
+  ],
+}
 
 export default function App() {
-  const [connection, setConnection] = useState({ state: 'checking', databaseConfigured: false })
+  const [session, setSession] = useState(readSession)
+  const [page, setPage] = useState('overview')
+  const [attemptId, setAttemptId] = useState(null)
+  const [health, setHealth] = useState('checking')
+  const [databaseConfigured, setDatabaseConfigured] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
-
     fetch(`${apiBase}/health`, { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error('API returned an error')
+        if (!response.ok) throw new Error('Health check failed')
         return response.json()
       })
-      .then((health) => setConnection({ state: 'connected', databaseConfigured: health.databaseConfigured }))
-      .catch((error) => {
-        if (error.name !== 'AbortError') setConnection({ state: 'offline', databaseConfigured: false })
+      .then((status) => {
+        setHealth('online')
+        setDatabaseConfigured(status.databaseConfigured)
       })
-
+      .catch((error) => {
+        if (error.name !== 'AbortError') setHealth('offline')
+      })
     return () => controller.abort()
   }, [])
 
-  const isConnected = connection.state === 'connected'
-  const Icon = connection.state === 'checking' ? LoaderCircle : isConnected ? CircleCheck : AlertCircle
+  function acceptLogin(authResponse) {
+    const nextSession = {
+      accessToken: authResponse.accessToken,
+      expiresAtUtc: authResponse.expiresAtUtc,
+      user: authResponse.user,
+    }
+    window.sessionStorage.setItem(sessionKey, JSON.stringify(nextSession))
+    setSession(nextSession)
+    setPage('overview')
+  }
+
+  function logout() {
+    window.sessionStorage.removeItem(sessionKey)
+    setSession(null)
+    setAttemptId(null)
+  }
+
+  function openAttempt(startResponse) {
+    const attempt = startResponse.attempt || startResponse
+    setAttemptId(attempt.attemptId)
+    setPage('exams')
+  }
+
+  if (!session) return <LoginView onLogin={acceptLogin} />
+
+  const user = session.user
+  const menu = navigation[user.role] || []
+  const currentPage = menu.some(([key]) => key === page) ? page : 'overview'
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-5">
-          <div className="grid size-11 place-items-center rounded-xl bg-indigo-600 text-white">
-            <GraduationCap aria-hidden="true" size={25} />
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="grid size-10 place-items-center rounded-xl bg-indigo-600 text-white"><GraduationCap aria-hidden="true" size={24} /></div>
+            <div><p className="font-bold">ExamSphere</p><p className="text-xs text-slate-500">Examination workspace</p></div>
           </div>
-          <div>
-            <p className="text-lg font-bold tracking-tight">ExamSphere</p>
-            <p className="text-xs font-medium text-slate-500">Online examination platform</p>
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block"><p className="text-sm font-semibold">{user.fullName}</p><p className="text-xs text-slate-500">{user.role}</p></div>
+            <Button variant="secondary" onClick={logout}><LogOut aria-hidden="true" className="mr-2" size={16} />Sign out</Button>
           </div>
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl gap-12 px-6 py-16 md:grid-cols-[1.2fr_0.8fr] md:items-center md:py-24">
-        <div>
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700">
-            <span className="size-2 rounded-full bg-indigo-500" /> RST DevSprint project
-          </p>
-          <h1 className="max-w-2xl text-4xl font-bold leading-tight tracking-tight md:text-5xl">
-            Examinations that run on clear rules and reliable timing.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
-            ExamSphere brings exam setup, student attempts, server-controlled deadlines, and results into one workspace.
-          </p>
-        </div>
-
-        <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-700">
-              <Server aria-hidden="true" size={20} />
-            </div>
-            <div>
-              <h2 className="font-semibold">Development services</h2>
-              <p className="text-sm text-slate-500">Live connection check</p>
-            </div>
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="space-y-4">
+          <nav aria-label="Main navigation" className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 lg:flex-col">
+            {menu.map(([key, label, Icon]) => <button
+              key={key}
+              type="button"
+              onClick={() => { setAttemptId(null); setPage(key) }}
+              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${currentPage === key ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50'}`}
+            ><Icon aria-hidden="true" size={18} />{label}</button>)}
+          </nav>
+          <div className="hidden rounded-2xl border border-slate-200 bg-white p-4 text-xs lg:block">
+            <div className="flex items-center gap-2 font-semibold"><Server aria-hidden="true" size={15} />Development services</div>
+            <p className="mt-2 text-slate-600"><Activity className="mr-1 inline" size={13} />API: {health}</p>
+            <p className="mt-1 text-slate-600">PostgreSQL: {databaseConfigured ? 'configured' : 'not configured'}</p>
           </div>
-
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-              <span className="text-slate-600">ASP.NET API</span>
-              <span className={`inline-flex items-center gap-2 font-semibold ${isConnected ? 'text-emerald-700' : 'text-slate-500'}`}>
-                <Icon className={connection.state === 'checking' ? 'animate-spin' : ''} size={16} aria-hidden="true" />
-                {connection.state === 'checking' ? 'Checking' : isConnected ? 'Connected' : 'Not connected'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-              <span className="text-slate-600">PostgreSQL configuration</span>
-              <span className="font-semibold text-slate-700">
-                {connection.databaseConfigured ? 'Configured' : 'Pending local credentials'}
-              </span>
-            </div>
-          </div>
-
-          <p className="mt-5 break-all text-xs text-slate-400">API: {apiBase}</p>
         </aside>
-      </section>
-    </main>
+
+        <main className="min-w-0 space-y-5">
+          {attemptId && user.role === 'Student' && page === 'exams' ? (
+            <ExamAttemptView
+              key={`${session.accessToken}-${attemptId}`}
+              token={session.accessToken}
+              attemptId={attemptId}
+              onExit={() => setAttemptId(null)}
+              onSubmitted={() => {}}
+            />
+          ) : currentPage === 'overview' ? <DashboardView key={session.accessToken} user={user} token={session.accessToken} />
+            : currentPage === 'users' && user.role === 'Administrator' ? <UsersView key={session.accessToken} token={session.accessToken} />
+              : currentPage === 'content' && user.role !== 'Student' ? <ContentView key={session.accessToken} token={session.accessToken} />
+                : currentPage === 'exams' && user.role === 'Student' ? <StudentExamsView key={session.accessToken} token={session.accessToken} onOpenAttempt={openAttempt} />
+                  : currentPage === 'exams' ? <ExamsView key={session.accessToken} token={session.accessToken} />
+                    : currentPage === 'results' ? <ResultsView key={session.accessToken} token={session.accessToken} role={user.role} />
+                      : <DashboardView key={session.accessToken} user={user} token={session.accessToken} />}
+        </main>
+      </div>
+    </div>
   )
 }
