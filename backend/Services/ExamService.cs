@@ -68,6 +68,11 @@ public sealed class ExamService(ApplicationDbContext db, TimeProvider timeProvid
     public async Task<ExamStaffResponse> UpdateAsync(
         int examId, ExamRequest request, UserRole role, int userId, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await PostgresRowLock.LockExaminationAsync(db, examId, cancellationToken))
+        {
+            throw DomainException.NotFound("Examination was not found.");
+        }
         var exam = await GetTrackedManageableExamAsync(examId, role, userId, cancellationToken);
         await EnsureEditableAsync(exam, cancellationToken);
 
@@ -81,7 +86,6 @@ public sealed class ExamService(ApplicationDbContext db, TimeProvider timeProvid
         var totalMarks = GetTotalMarks(questions);
         ValidatePassingMarks(request.PassingMarks, totalMarks);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.ExamQuestions.RemoveRange(exam.Questions);
         exam.Title = request.Title.Trim();
         exam.Description = request.Description?.Trim() ?? string.Empty;
@@ -105,8 +109,33 @@ public sealed class ExamService(ApplicationDbContext db, TimeProvider timeProvid
     public async Task<ExamStaffResponse> PublishAsync(
         int examId, UserRole role, int userId, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await PostgresRowLock.LockExaminationAsync(db, examId, cancellationToken))
+        {
+            throw DomainException.NotFound("Examination was not found.");
+        }
+
+        EnsureManagerRole(role);
+        var canManage = role == UserRole.Administrator || await db.Examinations
+            .AnyAsync(item => item.Id == examId && item.Subject.OwnerUserId == userId, cancellationToken);
+        if (!canManage) throw DomainException.NotFound("Examination was not found.");
+
+        var questionIds = await db.ExamQuestions.Where(item => item.ExaminationId == examId)
+            .OrderBy(item => item.SortOrder).Select(item => item.QuestionId).ToListAsync(cancellationToken);
+        foreach (var questionId in questionIds)
+        {
+            if (!await PostgresRowLock.LockQuestionAsync(db, questionId, cancellationToken))
+            {
+                throw DomainException.Conflict("An examination question was removed before publication.");
+            }
+        }
+
         var exam = await GetTrackedManageableExamAsync(examId, role, userId, cancellationToken);
-        if (exam.IsPublished) return ToResponse(exam);
+        if (exam.IsPublished)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return ToResponse(exam);
+        }
         if (!exam.Subject.IsActive) throw DomainException.Conflict("An examination for an inactive subject cannot be published.");
         if (exam.Questions.Count == 0) throw DomainException.Conflict("Add at least one question before publishing.");
         if (!exam.Assignments.Any(assignment => assignment.IsActive && assignment.Student.IsActive && assignment.Student.Role == UserRole.Student))
@@ -128,12 +157,18 @@ public sealed class ExamService(ApplicationDbContext db, TimeProvider timeProvid
         exam.IsPublished = true;
         exam.PublishedAtUtc ??= timeProvider.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return ToResponse(exam);
     }
 
     public async Task<ExamStaffResponse> UnpublishAsync(
         int examId, UserRole role, int userId, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await PostgresRowLock.LockExaminationAsync(db, examId, cancellationToken))
+        {
+            throw DomainException.NotFound("Examination was not found.");
+        }
         var exam = await GetTrackedManageableExamAsync(examId, role, userId, cancellationToken);
         if (await db.ExamAttempts.AnyAsync(item => item.ExaminationId == examId, cancellationToken))
         {
@@ -142,12 +177,18 @@ public sealed class ExamService(ApplicationDbContext db, TimeProvider timeProvid
 
         exam.IsPublished = false;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return ToResponse(exam);
     }
 
     public async Task<IReadOnlyList<AssignmentResponse>> SetAssignmentsAsync(
         int examId, AssignmentRequest request, UserRole role, int userId, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await PostgresRowLock.LockExaminationAsync(db, examId, cancellationToken))
+        {
+            throw DomainException.NotFound("Examination was not found.");
+        }
         var exam = await GetTrackedManageableExamAsync(examId, role, userId, cancellationToken);
         await EnsureEditableAsync(exam, cancellationToken);
         var requestedIds = request.StudentIds;
@@ -193,6 +234,7 @@ public sealed class ExamService(ApplicationDbContext db, TimeProvider timeProvid
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return exam.Assignments.OrderBy(assignment => assignment.Student.FullName)
             .Select(ToAssignmentResponse).ToList();
     }
@@ -326,8 +368,7 @@ public sealed class ExamService(ApplicationDbContext db, TimeProvider timeProvid
 
     private static void EnsureSubjectAccess(Subject subject, UserRole role, int userId)
     {
-        EnsureManagerRole(role);
-        if (role == UserRole.Examiner && subject.OwnerUserId != userId) throw DomainException.Forbidden();
+        ResourceAccessRules.EnsureManagerCanAccessOwnedResource(role, subject.OwnerUserId, userId);
     }
 
     private static void EnsureManagerRole(UserRole role)

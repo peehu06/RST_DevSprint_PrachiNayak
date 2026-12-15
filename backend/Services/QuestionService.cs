@@ -59,6 +59,11 @@ public sealed class QuestionService(ApplicationDbContext db, TimeProvider timePr
     public async Task<QuestionStaffResponse> UpdateAsync(int id, QuestionRequest request, UserRole role, int userId, CancellationToken cancellationToken)
     {
         McqQuestionRules.Validate(request);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await PostgresRowLock.LockQuestionAsync(db, id, cancellationToken))
+        {
+            throw DomainException.NotFound("Question was not found.");
+        }
         var question = await db.Questions.Include(x => x.Options).Include(x => x.Subject)
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw DomainException.NotFound("Question was not found.");
@@ -80,11 +85,17 @@ public sealed class QuestionService(ApplicationDbContext db, TimeProvider timePr
         db.QuestionOptions.RemoveRange(question.Options);
         question.Options = BuildOptions(request.Options);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return ToResponse(question);
     }
 
     public async Task ArchiveAsync(int id, UserRole role, int userId, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await PostgresRowLock.LockQuestionAsync(db, id, cancellationToken))
+        {
+            throw DomainException.NotFound("Question was not found.");
+        }
         var question = await db.Questions.Include(x => x.Subject)
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw DomainException.NotFound("Question was not found.");
@@ -97,6 +108,7 @@ public sealed class QuestionService(ApplicationDbContext db, TimeProvider timePr
         question.IsArchived = true;
         question.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task<Subject> GetManageableSubjectAsync(int subjectId, UserRole role, int userId, CancellationToken cancellationToken)
@@ -109,8 +121,7 @@ public sealed class QuestionService(ApplicationDbContext db, TimeProvider timePr
 
     private static void EnsureSubjectOwner(Subject subject, UserRole role, int userId)
     {
-        if (role is not (UserRole.Administrator or UserRole.Examiner)) throw DomainException.Forbidden();
-        if (role != UserRole.Administrator && subject.OwnerUserId != userId) throw DomainException.Forbidden();
+        ResourceAccessRules.EnsureManagerCanAccessOwnedResource(role, subject.OwnerUserId, userId);
     }
 
     private async Task<bool> IsLockedAsync(int questionId, CancellationToken cancellationToken)

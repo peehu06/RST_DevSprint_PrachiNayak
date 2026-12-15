@@ -29,7 +29,7 @@ $env:ASPNETCORE_URLS = "http://localhost:5080"
 dotnet run --project backend/ExamSphere.Api.csproj
 ```
 
-Swagger UI is at `http://localhost:5080/swagger`; the health endpoint is `http://localhost:5080/api/health`. Login and management APIs are implemented, but require a working PostgreSQL database and are not yet end-to-end verified.
+Swagger UI is at `http://localhost:5080/swagger`; the health endpoint is `http://localhost:5080/api/health`. Authentication, management, exam scheduling, student attempt, and result APIs are implemented, but require a working PostgreSQL database for end-to-end verification. The student UI, monitoring, dashboards, and Postman collection are still pending.
 
 After creating `examsphere_db`, apply the checked-in EF migration from `backend/` with `dotnet tool restore` and `dotnet ef database update`.
 

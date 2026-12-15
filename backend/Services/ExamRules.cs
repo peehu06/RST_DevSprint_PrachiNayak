@@ -2,6 +2,8 @@ namespace ExamSphere.Api.Services;
 
 public static class ExamRules
 {
+    public static bool IsBeforeDeadline(DateTime nowUtc, DateTime deadlineAtUtc) => nowUtc < deadlineAtUtc;
+
     public static DateTime CalculateDeadline(DateTime startedAtUtc, DateTime scheduledEndsAtUtc, int? durationMinutes)
     {
         if (scheduledEndsAtUtc <= startedAtUtc)
@@ -35,8 +37,8 @@ public static class ExamRules
         bool isPublished,
         bool hasActiveAssignment)
     {
-        if (!isPublished) throw DomainException.Conflict("This examination is not published.");
         if (!hasActiveAssignment) throw DomainException.NotFound("No assigned examination was found.");
+        if (!isPublished) throw DomainException.Conflict("This examination is not published.");
         if (nowUtc < startsAtUtc) throw DomainException.Conflict("This examination has not started yet.");
         if (nowUtc >= endsAtUtc) throw DomainException.Conflict("This examination has ended.");
     }

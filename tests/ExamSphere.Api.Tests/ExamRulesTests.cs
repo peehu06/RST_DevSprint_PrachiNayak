@@ -31,6 +31,17 @@ public sealed class ExamDeadlineRulesTests
         var exception = Assert.Throws<DomainException>(() => ExamRules.CalculateDeadline(Start, ScheduledEnd, 0));
         Assert.Equal(400, exception.StatusCode);
     }
+
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    public void RejectsAnswerAtOrAfterThePersistedDeadline(long ticksFromDeadline, bool expectedAllowed)
+    {
+        var deadline = Start.AddMinutes(45);
+
+        Assert.Equal(expectedAllowed, ExamRules.IsBeforeDeadline(deadline.AddTicks(ticksFromDeadline), deadline));
+    }
 }
 
 public sealed class ExamEligibilityRulesTests

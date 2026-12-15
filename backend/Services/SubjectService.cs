@@ -73,11 +73,7 @@ public sealed class SubjectService(ApplicationDbContext db, TimeProvider timePro
 
     private static void EnsureOwner(Subject subject, UserRole role, int userId)
     {
-        EnsureManagerRole(role);
-        if (role != UserRole.Administrator && subject.OwnerUserId != userId)
-        {
-            throw DomainException.Forbidden();
-        }
+        ResourceAccessRules.EnsureManagerCanAccessOwnedResource(role, subject.OwnerUserId, userId);
     }
 
     private static void EnsureManagerRole(UserRole role)

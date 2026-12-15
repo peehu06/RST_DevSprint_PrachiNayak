@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 12:37 PM IST
+**Updated:** 2026-12-15, 12:54 PM IST
 
 ## Scope and development mode
 
@@ -12,7 +12,7 @@
 ## Competition/compliance verification
 
 - Organizer's public Raj School of Technology announcement lists the event on 2026-12-15 at 10:00 AM at Minal Mall, Bhopal: https://in.linkedin.com/company/rajschooloftechnology.
-- Official problem statement p. 1 says development time is 8 hours, giving a 10:00 AM–6:00 PM IST window. At 12:37 PM IST, that window is open. Keep 5:00–6:00 PM for testing, compliance, and submission preparation.
+- Official problem statement p. 1 says development time is 8 hours, giving a 10:00 AM–6:00 PM IST window. At 12:54 PM IST, that window is open. Keep 5:00–6:00 PM for testing, compliance, and submission preparation.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST); metadata time is not proof of statement release. The exact official release timestamp was not found, so creation-within-24-hours remains unverified.
 - Manual step: ask the organizer/coordinator for the exact statement release timestamp and compare it with GitHub repository `created_at` from `GET /repos/peehu06/RST_DevSprint_PrachiNayak`.
 - GitHub collaborator listing currently shows only `peehu06`; `ricrbhopal` is not invited. Manual step: repo Settings > Collaborators and teams > Add people > search `ricrbhopal` > send invitation. Do not mark verified until visible in the collaborator list.
@@ -30,7 +30,7 @@
 - [x] `fe1ae45` — API/frontend scaffold and startup docs; pushed to `main`.
 - [x] `51d22fb` — relational model/migration, API contracts/notices, JWT auth, user/subject/question APIs, and first focused tests; pushed to `main`.
 - [x] `8622b43` — examination management, assignments, eligibility rules, and authoritative deadline calculation; pushed to `main`.
-- [ ] Next commit: student exam list, attempt start/resume, answer saving, submission/finalization, and results.
+- [ ] Current milestone: student exam list, attempt start/resume, answer saving, transactional submission/finalization, and results.
 
 ## Implemented code
 
@@ -40,7 +40,9 @@
 - JWT login uses ASP.NET Core `PasswordHasher<User>`. Administrator-only user management supports create/update/activate/deactivate and protects the last active administrator.
 - Administrator and examiner subject/question APIs enforce ownership. MCQs validate exactly four distinct options and one correct option. Questions are locked once an exam is published or attempted; archive is soft.
 - Administrator and owning Examiner exam endpoints support draft configuration, question membership/order, active student assignments, publish/unpublish, and ownership filtering. Publishing checks the subject, question validity, schedule, marks, and active assignments; exam content/assignments stay locked after first publication or an attempt.
-- `ExamRules` calculates deadlines as the earlier of schedule end or start plus optional duration, with schedule end as the default, and checks publication, assignment, and start/end eligibility boundaries. Student attempt endpoints are not implemented yet.
+- `ExamRules` calculates deadlines as the earlier of schedule end or start plus optional duration, with schedule end as the default, and checks publication, assignment, start/end, and late-answer boundaries. The attempt service uses these rules at start and answer save.
+- Student endpoints now list only assigned published exams, start or resume one attempt, return answer-key-safe questions/options, save or clear answers, and submit idempotently. Attempt-row locks and PostgreSQL transactions serialize answer writes, manual submission, and automatic finalization.
+- Results are evaluated server-side with unanswered questions worth zero; score details stay hidden from students until an authorized Examiner or Administrator publishes them. A hosted worker scans overdue attempts at startup and every five seconds.
 - Protected requests validate JWT signature, issuer, audience, expiry, active account, and current role. Login and monitoring rate-limit policies, restricted CORS, Swagger Bearer support, and centralized ProblemDetails are configured.
 - Local JWT signing key is random per development process if omitted; production requires a configured key of at least 32 characters.
 - Data Protection keys are directed to ignored `D:\project\.local\data-protection-keys` so ASP.NET startup stays inside the workspace.
@@ -51,13 +53,13 @@
 
 - Backend build after models, migration, services, and controllers: passed with 0 warnings/errors.
 - Latest backend build: passed with 0 warnings/errors.
-- `dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj`: passed, 16/16, using xUnit v3 and Microsoft Testing Platform.
+- `dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj`: passed, 30/30, using xUnit v3 and Microsoft Testing Platform. Cases cover exact deadline rejection, scoring, cross-question option rejection, answer-key-free student option DTOs, and role/ownership checks.
 - Latest frontend production build and lint: passed.
 - `dotnet ef migrations add InitialCreate` generated and compiled the initial migration.
 - Frontend build and lint from the scaffold commit: passed.
-- Runtime smoke checks after workspace-scoped key configuration: `/api/health` returned 200 with `databaseConfigured=false`; `/api/users` and `/api/exams` without JWT returned 401 ProblemDetails; invalid login DTO returned 400 ProblemDetails; Swagger Bearer scheme and exam routes, plus `http://localhost:5173` CORS, were verified. The app started without selecting the user-profile key store.
+- Runtime smoke checks after workspace-scoped key configuration: `/api/health` returned 200 with `databaseConfigured=false`; unauthenticated user, exam, student exam, attempt, answer, submit, and result routes returned 401 ProblemDetails; Swagger includes the route families and its `StudentOptionResponse` schema has only `id`, `text`, and `sortOrder`. The app starts with the finalization worker idle when no DB connection is configured.
 - NuGet vulnerability audits for the API and test projects reported no vulnerable packages.
-- PostgreSQL login, migration application, successful DB login, CRUD data, actual attempt deadline persistence, critical timing/concurrency/security tests, PostgreSQL integration tests, and end-to-end flows are not yet verified.
+- PostgreSQL login, migration application, successful DB login, CRUD data, persisted attempt deadlines, true parallel answer/submission tests, worker recovery after a process restart, PostgreSQL integration tests, and end-to-end flows are not yet verified.
 
 ## Workspace notes
 

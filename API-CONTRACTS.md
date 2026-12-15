@@ -90,20 +90,26 @@ Exams are editable while drafts and before any attempt. First publication requir
 | `GET /student/exams` | Student | None | `StudentExamSummary[]` |
 | `POST /exams/{examId}/attempts/start` | Assigned Student | None | Existing active `StudentAttemptResponse` (200) or new one (201) |
 | `GET /attempts/{attemptId}` | Owning Student; authorized staff read-only | None | `StudentAttemptResponse` |
-| `PUT /attempts/{attemptId}/answers/{questionId}` | Owning Student | `{ "selectedOptionId": 44 }` or `null` to clear | `SavedAnswerResponse` |
-| `POST /attempts/{attemptId}/submit` | Owning Student | `{}` | `StudentResultResponse` |
-| `GET /attempts/{attemptId}/result` | Owning Student (published only); authorized staff | None | `StudentResultResponse` |
+| `PUT /attempts/{attemptId}/answers/{questionId}` | Owning Student | `{ "selectedOptionId": 44 }` or `{ "selectedOptionId": null }` to clear | `SavedAnswerResponse` |
+| `POST /attempts/{attemptId}/submit` | Owning Student | `{}` | `SubmissionReceipt` |
+| `GET /attempts/{attemptId}/result` | Owning Student (published only); authorized staff | None | `ResultResponse` |
 
-`StudentAttemptResponse`: attempt ID, exam title/instructions, server UTC time, persisted deadline, status, ordered questions with question text/options `{ id, text }` only, and the student's saved option IDs. It must not include correct answer IDs or `isCorrect` flags. A retry after page refresh returns the same active attempt; finalized attempts cannot reopen.
+`StudentExamSummary`: exam ID/title/subject, schedule, optional duration, question count/total marks, and the student's attempt ID/status/deadline if one exists. Only published exams with an active assignment are listed.
+
+`StudentAttemptResponse`: attempt/exam/student IDs, exam title/instructions, server UTC time, persisted deadline, status, and ordered questions with text/options `{ id, text, sortOrder }` only plus the student's saved option IDs. It must not include correct answer IDs, `isCorrect` flags, or any other answer-key metadata. A retry after page refresh returns the same active attempt; finalized attempts cannot reopen.
 
 `SavedAnswerResponse`: `{ "questionId": 10, "selectedOptionId": 44, "savedAtUtc": "...Z" }`. The backend verifies the question belongs to the attempt's exam, the selected option belongs to that exact question, and server time is before the persisted deadline.
+
+`SubmissionReceipt`: `{ "attemptId": 9, "status": "Submitted", "submissionMode": "Manual", "submittedAtUtc": "...Z", "resultPublished": false }`. If a submit request arrives at or after the persisted deadline, it finalizes automatically using the deadline as the effective submission time. Scores remain hidden from students until an authorized Examiner or Administrator publishes the result.
+
+`ResultResponse` includes attempt/exam/student IDs and names, total/obtained marks, percentage, correct/incorrect/unanswered counts, pass status, publication status, submission time/mode, and calculation time. It never contains selected or correct option IDs. Students receive it only after publication; authorized staff can review and publish it.
 
 ## Results, monitoring and dashboards
 
 | Method and path | Roles | Request | Response |
 |---|---|---|---|
-| `GET /results` | Administrator (all); Examiner (owned exams); Student (own published only) | None | Role-scoped `ResultSummary[]` |
-| `POST /results/{resultId}/publish` | Administrator; owning Examiner | None | `ResultSummary` |
+| `GET /results` | Administrator (all); Examiner (owned exams); Student (own published only) | None | Role-scoped `ResultResponse[]` |
+| `POST /results/{resultId}/publish` | Administrator; owning Examiner | None | `ResultResponse` |
 | `GET /exams/{examId}/activity` | Administrator; owning Examiner | Optional student filter | `ActivityLogResponse[]` |
 | `POST /attempts/{attemptId}/activity` | Owning active Student; rate limited | `{ "eventType": "TabHidden", "warningShown": true }` | 201 `ActivityLogResponse` |
 | `GET /dashboards/admin` | Administrator | None | Database-backed `AdminDashboardResponse` |
@@ -117,4 +123,6 @@ Activity `eventType` is one of `TabHidden`, `WindowBlurred`, `FullscreenExited`,
 - `TimeProvider` supplies server UTC time to all exam eligibility, answer, submission and background finalization services.
 - A persisted deadline is `min(EndsAtUtc, StartedAtUtc + DurationMinutes)` when duration exists; otherwise it is `EndsAtUtc`.
 - Manual submission and the background finalizer use the same transactional, idempotent service. The unique attempt/result constraints are the final duplicate-prevention layer.
+- Answer saves, manual submission and background finalization lock the attempt row in PostgreSQL, serialize competing requests, and commit attempt status/results atomically. An answer at or after the persisted deadline triggers finalization and receives a conflict response even when the worker has not run yet.
+- The background worker scans overdue active attempts immediately at startup, then repeats on a short interval; overdue attempts are therefore recovered after restart without an open browser.
 - The contract and DTO names here are the source for controller signatures, Swagger/OpenAPI, frontend service calls and Postman requests. Update this file when a contract changes.
