@@ -66,7 +66,7 @@ This file defines the JSON contract before role-based feature endpoints are impl
 
 | Method and path | Roles | Request | Response |
 |---|---|---|---|
-| `GET /exams` | Administrator (all); Examiner (owned) | Optional `status` | `ExamStaffResponse[]` |
+| `GET /exams` | Administrator (all); Examiner (owned) | Optional `isPublished` | `ExamStaffResponse[]` |
 | `POST /exams` | Administrator; Examiner | `ExamRequest` | `ExamStaffResponse` (201) |
 | `GET /exams/{examId}` | Administrator; owning Examiner | None | `ExamStaffResponse` |
 | `PUT /exams/{examId}` | Administrator; owning Examiner | `ExamRequest` | `ExamStaffResponse` |
@@ -75,7 +75,13 @@ This file defines the JSON contract before role-based feature endpoints are impl
 | `PUT /exams/{examId}/assignments` | Administrator; owning Examiner | `{ "studentIds": [7, 8] }` | `AssignmentResponse[]` |
 | `GET /exams/{examId}/assignments` | Administrator; owning Examiner | None | `AssignmentResponse[]` |
 
-`ExamRequest`: `{ "title": "Midterm", "description": "...", "instructions": "...", "subjectId": 2, "questionIds": [10, 11], "passingMarks": 5, "startsAtUtc": "2026-12-16T04:30:00Z", "endsAtUtc": "2026-12-16T05:30:00Z", "durationMinutes": 45 }`. Total marks are calculated from selected questions, never trusted from the client. End must be later than start and passing marks must fit the calculated total.
+`ExamRequest`: `{ "title": "Midterm", "description": "...", "instructions": "...", "subjectId": 2, "questionIds": [10, 11], "passingMarks": 5, "startsAtUtc": "2026-12-16T04:30:00Z", "endsAtUtc": "2026-12-16T05:30:00Z", "durationMinutes": 45 }`. Timestamps are ISO-8601 UTC instants. Total marks are calculated from selected, active questions in the selected subject; client totals are never accepted. Question IDs must be unique. End must be later than start and passing marks must be between zero and the calculated total. An Examiner may manage exams only for subjects they own; an Administrator can manage every subject's exams.
+
+`ExamStaffResponse` includes exam identity/text, subject and creator IDs, calculated total and passing marks, UTC schedule, optional duration, publication timestamps, ordered question summaries (`questionId`, `text`, `marks`, `sortOrder`), and active assignment count. It does not expose student answers or results.
+
+`AssignmentRequest`: `{ "studentIds": [7, 8] }`. Every ID must refer to an active Student; duplicates or any invalid ID reject the whole update. `AssignmentResponse` contains assignment/exam/student IDs, student name/email, active flag, and assignment UTC time.
+
+Exams are editable while drafts and before any attempt. First publication requires at least one question and one active assignment. Once an exam has been published or an attempt exists, its questions, options, marks, schedule, and assignments are locked. Unpublishing is allowed only when no attempt exists; it does not make an already published exam editable. Starting an attempt uses server UTC time and persists its deadline as the earlier of scheduled end and start plus individual duration; without a duration the scheduled end is the deadline.
 
 ## Student attempt and answer flow
 

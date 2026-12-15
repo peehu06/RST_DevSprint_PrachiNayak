@@ -117,7 +117,7 @@ public sealed class QuestionService(ApplicationDbContext db, TimeProvider timePr
     {
         return await db.ExamQuestions.AnyAsync(
             x => x.QuestionId == questionId &&
-                (x.Examination.IsPublished || db.ExamAttempts.Any(a => a.ExaminationId == x.ExaminationId)),
+                (x.Examination.PublishedAtUtc != null || db.ExamAttempts.Any(a => a.ExaminationId == x.ExaminationId)),
             cancellationToken);
     }
 
