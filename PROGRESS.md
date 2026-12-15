@@ -14,6 +14,7 @@
 
 - Organizer's [public Raj School of Technology announcement](https://in.linkedin.com/company/rajschooloftechnology) lists the event on 2026-12-15 at 10:00 AM local.
 - Official problem statement p. 1 specifies an 8-hour development period. The event announcement lists 10:00 AM local, giving a working window of 10:00 AM–6:00 PM IST; protect 5:00–6:00 PM for testing, compliance and submission preparation.
+- `RST_DevSprint_Problem_Statement.pdf` remains present and unchanged in the workspace. The existing root `.gitignore` excludes it from Git; no requirement text or PDF content was modified.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the problem statement release time. Repository name/public status are verified; exact release timestamp remains unverified, so the 24-hour rule is not conclusively verified.
 - GitHub collaborator permission endpoint reported `write` access for `ricrbhopal` at 3:19 PM IST.
 - Six substantive scaffold/feature commits are pushed to `main`; latest feature milestone commit is `83dba7f`. Browser verification, current screenshots, the favicon fix and refreshed evidence docs were pushed in `29a4eb5` (see `git log` for complete history).
