@@ -34,5 +34,9 @@ public enum BrowserActivityType
     FullscreenExited,
     CopyAttempted,
     PasteAttempted,
-    ContextMenuOpened
+    ContextMenuOpened,
+    WebcamFacePresent,
+    WebcamNoFace,
+    WebcamMultipleFaces,
+    WebcamDisconnected
 }

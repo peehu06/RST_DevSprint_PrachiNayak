@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -19,8 +20,9 @@ internal sealed class PostgresApiFactory : WebApplicationFactory<Program>
     public const string ExpectedDatabase = "examsphere_backend_hardening_test";
     public static readonly string TestPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
     private readonly bool runFinalizationWorker;
+    private readonly bool enableWebcamMonitoring;
 
-    public PostgresApiFactory(bool runFinalizationWorker = false)
+    public PostgresApiFactory(bool runFinalizationWorker = false, bool enableWebcamMonitoring = false)
     {
         ConnectionString = Environment.GetEnvironmentVariable("EXAMSPHERE_TEST_CONNECTION")
             ?? throw new InvalidOperationException("Set EXAMSPHERE_TEST_CONNECTION to the isolated PostgreSQL test database.");
@@ -30,6 +32,7 @@ internal sealed class PostgresApiFactory : WebApplicationFactory<Program>
         EnsureIsolatedConnection(ConnectionString);
         EnsureIsolatedConnection(AdminConnectionString);
         this.runFinalizationWorker = runFinalizationWorker;
+        this.enableWebcamMonitoring = enableWebcamMonitoring;
 
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", ConnectionString);
         Environment.SetEnvironmentVariable("Seed__Enabled", "false");
@@ -194,6 +197,11 @@ internal sealed class PostgresApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        if (enableWebcamMonitoring)
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["WebcamMonitoring:Enabled"] = "true" }));
+        }
         builder.ConfigureLogging(logging => logging.ClearProviders());
         if (!runFinalizationWorker)
         {

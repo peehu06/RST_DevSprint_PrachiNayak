@@ -23,7 +23,7 @@ public sealed class MonitoringService(
             .Where(log => log.ExamAttempt.ExaminationId == examId);
         if (studentId.HasValue) query = query.Where(log => log.ExamAttempt.StudentId == studentId.Value);
         var logs = await query.Include(log => log.ExamAttempt).ThenInclude(attempt => attempt.Student)
-            .OrderByDescending(log => log.ReceivedAtUtc)
+            .OrderByDescending(log => log.ReceivedAtUtc).ThenByDescending(log => log.Id)
             .Select(log => new ActivityLogResponse(
                 log.Id,
                 log.ExamAttempt.ExaminationId,
@@ -40,8 +40,22 @@ public sealed class MonitoringService(
     public async Task<ActivityLogResponse> RecordAsync(
         int attemptId, int studentId, ActivityRequest request, CancellationToken cancellationToken)
     {
-        if (!Enum.IsDefined(request.EventType)) throw DomainException.BadRequest("Unsupported browser activity event.");
+        if (request.EventType is < BrowserActivityType.TabHidden or > BrowserActivityType.ContextMenuOpened)
+            throw DomainException.BadRequest("Unsupported browser activity event.");
 
+        return (await RecordCoreAsync(attemptId, studentId, request.EventType,
+            request.WarningShown, webcam: false, cancellationToken))!;
+    }
+
+    internal Task<ActivityLogResponse?> RecordWebcamAsync(
+        int attemptId, int studentId, BrowserActivityType eventType, CancellationToken cancellationToken) =>
+        RecordCoreAsync(attemptId, studentId, eventType,
+            warningShown: false, webcam: true, cancellationToken);
+
+    private async Task<ActivityLogResponse?> RecordCoreAsync(
+        int attemptId, int studentId, BrowserActivityType eventType, bool warningShown, bool webcam,
+        CancellationToken cancellationToken)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await PostgresRowLock.LockAttemptAsync(db, attemptId, cancellationToken))
         {
@@ -58,16 +72,34 @@ public sealed class MonitoringService(
         if (!ExamRules.IsBeforeDeadline(now, attempt.DeadlineAtUtc))
         {
             await transaction.CommitAsync(cancellationToken);
-            await attemptService.GetByIdAsync(attemptId, UserRole.Student, studentId, cancellationToken);
+            if (!webcam) await attemptService.GetByIdAsync(attemptId, UserRole.Student, studentId, cancellationToken);
             throw DomainException.Conflict("This examination attempt has reached its deadline.");
+        }
+
+        if (webcam)
+        {
+            var latestState = await db.ExamActivityLogs
+                .Where(log => log.ExamAttemptId == attemptId &&
+                    (log.EventType == BrowserActivityType.WebcamFacePresent ||
+                     log.EventType == BrowserActivityType.WebcamNoFace ||
+                     log.EventType == BrowserActivityType.WebcamMultipleFaces ||
+                     log.EventType == BrowserActivityType.WebcamDisconnected))
+                .OrderByDescending(log => log.ReceivedAtUtc).ThenByDescending(log => log.Id)
+                .Select(log => (BrowserActivityType?)log.EventType)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (latestState == eventType)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return null;
+            }
         }
 
         var log = new ExamActivityLog
         {
             ExamAttemptId = attemptId,
             ExamAttempt = attempt,
-            EventType = request.EventType,
-            WarningShown = request.WarningShown,
+            EventType = eventType,
+            WarningShown = warningShown,
             ReceivedAtUtc = now
         };
         db.ExamActivityLogs.Add(log);

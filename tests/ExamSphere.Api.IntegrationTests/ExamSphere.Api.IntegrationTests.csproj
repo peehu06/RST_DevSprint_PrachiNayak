@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\backend\ExamSphere.Api.csproj" />
     <Using Include="Xunit" />
+    <None Update="Fixtures/astronaut.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

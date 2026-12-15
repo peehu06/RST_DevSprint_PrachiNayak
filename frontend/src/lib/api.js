@@ -3,14 +3,15 @@ export const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5
 export async function apiRequest(path, { token, method = 'GET', body, signal } = {}) {
   const headers = new Headers()
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  const isImage = body instanceof Blob
+  if (body !== undefined) headers.set('Content-Type', isImage ? body.type : 'application/json')
 
   let response
   try {
     response = await fetch(`${apiBase}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isImage ? body : JSON.stringify(body),
       signal,
     })
   } catch (error) {

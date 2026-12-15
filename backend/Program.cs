@@ -71,7 +71,9 @@ builder.Services.AddScoped<IQuestionService, QuestionService>();
 builder.Services.AddScoped<IExamService, ExamService>();
 builder.Services.AddScoped<IExamAttemptService, ExamAttemptService>();
 builder.Services.AddScoped<IResultService, ResultService>();
-builder.Services.AddScoped<IMonitoringService, MonitoringService>();
+builder.Services.AddScoped<MonitoringService>();
+builder.Services.AddScoped<IMonitoringService>(services => services.GetRequiredService<MonitoringService>());
+builder.Services.AddSingleton<YuNetFaceDetector>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddHostedService<AttemptFinalizationWorker>();
@@ -179,6 +181,15 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.AddPolicy("webcam", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
             AutoReplenishment = true

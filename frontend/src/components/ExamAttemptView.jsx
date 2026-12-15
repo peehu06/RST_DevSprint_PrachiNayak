@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiRequest, formatDate } from '../lib/api.js'
 import { useExamMonitoring } from '../hooks/useExamMonitoring.js'
 import { Button, EmptyState, Notice, Panel } from './ui.jsx'
+import ExamWebcam from './ExamWebcam.jsx'
 
 function remainingLabel(milliseconds) {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000))
@@ -126,6 +127,8 @@ export default function ExamAttemptView({ token, attemptId, onExit, onSubmitted 
         <p className="mt-4 text-sm text-slate-600">{attempt.instructions}</p>
         <div className="mt-4"><Notice tone="info">During this attempt, tab changes, window focus, fullscreen exits, copy, paste and context-menu events are logged for human review. These signals do not trigger automatic penalties.</Notice></div>
       </Panel>
+
+      {isActive && <ExamWebcam key={attemptId} attemptId={attemptId} token={token} />}
 
       {attempt.questions.map((question, index) => <Panel key={question.questionId} title={`Question ${index + 1}`} description={`${question.marks} marks`}>
         <p className="mb-4 font-medium leading-7">{question.text}</p>

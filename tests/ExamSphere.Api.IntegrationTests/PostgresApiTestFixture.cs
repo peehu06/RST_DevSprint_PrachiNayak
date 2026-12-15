@@ -19,9 +19,10 @@ internal sealed class PostgresApiTestFixture : IAsyncDisposable
     public TestScenario Scenario { get; }
     public PostgresApiFactory Factory => factory ?? throw new ObjectDisposedException(nameof(PostgresApiTestFixture));
 
-    public static async Task<PostgresApiTestFixture> CreateAsync(bool runFinalizationWorker = false)
+    public static async Task<PostgresApiTestFixture> CreateAsync(
+        bool runFinalizationWorker = false, bool enableWebcamMonitoring = false)
     {
-        var factory = new PostgresApiFactory(runFinalizationWorker);
+        var factory = new PostgresApiFactory(runFinalizationWorker, enableWebcamMonitoring);
         try
         {
             await factory.MigrateAsync();

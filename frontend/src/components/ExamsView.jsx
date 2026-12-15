@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiRequest, formatDate, localDateTimeToUtc } from '../lib/api.js'
 import { Button, EmptyState, Notice, Panel } from './ui.jsx'
 
@@ -6,6 +6,13 @@ function localInput(offsetHours) {
   const date = new Date(Date.now() + offsetHours * 60 * 60 * 1000)
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000)
   return local.toISOString().slice(0, 16)
+}
+
+const webcamActivityLabels = {
+  WebcamFacePresent: 'Webcam · One face detected',
+  WebcamNoFace: 'Webcam · No face detected',
+  WebcamMultipleFaces: 'Webcam · Multiple faces detected',
+  WebcamDisconnected: 'Webcam · Camera disconnected (browser reported)',
 }
 
 const blankExam = {
@@ -20,6 +27,8 @@ export default function ExamsView({ token }) {
   const [form, setForm] = useState(blankExam)
   const [assignmentInputs, setAssignmentInputs] = useState({})
   const [activity, setActivity] = useState(null)
+  const activityRequest = useRef(null)
+  useEffect(() => () => activityRequest.current?.abort(), [])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -100,12 +109,17 @@ export default function ExamsView({ token }) {
   }
 
   async function viewActivity(exam) {
+    activityRequest.current?.abort()
+    const controller = new AbortController()
+    activityRequest.current = controller
     setActivity({ exam, rows: null })
     setError('')
     try {
-      const rows = await apiRequest(`/exams/${exam.id}/activity`, { token })
-      setActivity({ exam, rows })
-    } catch (exception) { setError(exception.message); setActivity(null) }
+      const rows = await apiRequest(`/exams/${exam.id}/activity`, { token, signal: controller.signal })
+      if (!controller.signal.aborted) setActivity({ exam, rows })
+    } catch (exception) {
+      if (!controller.signal.aborted) { setError(exception.message); setActivity(null) }
+    }
   }
 
   const questionsForSubject = questions.filter((question) => question.subjectId === Number(form.subjectId) && !question.isArchived)
@@ -148,9 +162,12 @@ export default function ExamsView({ token }) {
       </Panel>
 
       {activity && <div className="fixed inset-0 z-20 grid place-items-center bg-slate-950/40 p-4">
-        <Panel title={`Activity review · ${activity.exam.title}`} description="These browser events are review signals, not proof of misconduct." className="max-h-[85vh] w-full max-w-4xl overflow-auto" action={<Button variant="secondary" onClick={() => setActivity(null)}>Close</Button>}>
+        <Panel title={`Activity review · ${activity.exam.title}`} description="Review browser activity and webcam observations here. These events have no automatic effect on scores." className="max-h-[85vh] w-full max-w-4xl overflow-auto" action={<div className="flex gap-2">
+          <Button variant="secondary" onClick={() => viewActivity(activity.exam)}>Refresh</Button>
+          <Button variant="secondary" onClick={() => { activityRequest.current?.abort(); setActivity(null) }}>Close</Button>
+        </div>}>
           {activity.rows === null ? <p className="text-sm text-slate-500">Loading activity…</p> : activity.rows.length === 0 ? <EmptyState>No activity events for this examination.</EmptyState> : (
-            <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Student</th><th>Event</th><th>Received</th><th>Warning shown</th></tr></thead><tbody>{activity.rows.map((row) => <tr key={row.id}><td>{row.studentFullName} (#{row.studentId})</td><td>{row.eventType}</td><td>{formatDate(row.receivedAtUtc)}</td><td>{row.warningShown ? 'Yes' : 'No'}</td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="data-table"><thead><tr><th>Student</th><th>Event</th><th>Received</th><th>Warning shown</th></tr></thead><tbody>{activity.rows.map((row) => <tr key={row.id}><td>{row.studentFullName} (#{row.studentId})</td><td>{webcamActivityLabels[row.eventType] || row.eventType}</td><td>{formatDate(row.receivedAtUtc)}</td><td>{webcamActivityLabels[row.eventType] ? '—' : row.warningShown ? 'Yes' : 'No'}</td></tr>)}</tbody></table></div>
           )}
         </Panel>
       </div>}

@@ -25,6 +25,13 @@ ExamSphere is original application code. The listed starter libraries are used u
 | `Microsoft.EntityFrameworkCore.Design` | 10.0.15 | MIT |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | PostgreSQL License |
 | `Swashbuckle.AspNetCore` | 10.3.1 | MIT |
+| `OpenCvSharp4` and its platform runtime packages | 4.13.0.20260627 | Apache-2.0 |
+
+## YuNet face detection model
+
+ExamSphere bundles the original OpenCV Zoo `face_detection_yunet_2023mar.onnx` weights under the MIT License, copyright 2020 Shiqi Yu. The SHA-256 is `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`. [Original model and attribution](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) · [Bundled upstream license](backend/Models/YuNet/LICENSE)
+
+Wei Wu, Hanyang Peng, and Shiqi Yu, “YuNet: A Tiny Millisecond-level Face Detector,” *Machine Intelligence Research* 20 (2023), 656–665.
 
 ## Direct test packages
 

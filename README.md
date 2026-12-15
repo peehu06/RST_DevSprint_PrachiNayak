@@ -111,6 +111,8 @@ Prerequisites: .NET 10 SDK, Node/npm, and PostgreSQL. Keep credentials and signi
    npm run dev
    ```
 
+See the [optional AI webcam monitoring setup and judge demo](docs/AI-WEBCAM-MONITORING.md).
+
 The frontend calls `http://localhost:5080/api` by default. Configure `VITE_API_BASE_URL` in ignored `frontend/.env.local` to change it. Swagger is at `/swagger`; `/api/health` reports process liveness/configuration, while `/api/health/ready` runs a real PostgreSQL `SELECT 1` and reports database readiness.
 
 ## Test and build
