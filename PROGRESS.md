@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 1:24 PM IST
+**Updated:** 2026-12-15, 1:26 PM IST
 
 ## Scope and development mode
 
@@ -15,7 +15,7 @@
 - Official problem statement p. 1 says the development period is 8 hours, giving 10:00 AM–6:00 PM IST. The final hour, 5:00–6:00 PM, remains reserved for testing, compliance and submission preparation.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the statement release time. Exact release timestamp remains unverified. Ask the organizer/coordinator and compare the official time with repository `created_at`.
 - Collaborator listing showed only `peehu06`; `ricrbhopal` was not invited at last check. Manual step: repository Settings > Collaborators and teams > Add people > search `ricrbhopal` > send invitation. Verify in the collaborator list; do not mark complete before confirmation.
-- Five substantive scaffold/feature commits are pushed to `main`; progress-documentation commits are also pushed. Latest implementation commit: `2d21b1a` (see `git log` for complete history).
+- Six substantive scaffold/feature commits are pushed to `main`; progress-documentation commits are also pushed. Latest implementation commit: `83dba7f` (see `git log` for complete history).
 
 ## Environment and database
 
@@ -31,9 +31,10 @@
 - [x] `8622b43` — examination management, assignments, eligibility and deadline calculation.
 - [x] `60e9a8f` — timed attempts, answer saving, finalization and results.
 - [x] `2d21b1a` — monitoring/activity, role dashboards, complete role-based frontend, judge guide, and Postman workflow artifact.
+- [x] `83dba7f` — opt-in Development seeder, 10 sample MCQs, dotenv key normalization, setup docs and seed/config tests.
 - Scope and progress documentation checkpoints are also pushed; use `git log` for the full history.
 - [ ] Postman execution: the 27-request workflow collection and local environment are authored and JSON-parsed; execution is pending PostgreSQL credentials/migration.
-- [ ] Next P0: PostgreSQL integration verification, idempotent demo data, required screenshots and remaining delivery docs.
+- [ ] Next P0: PostgreSQL migration/seed execution and integration verification, Postman run, required screenshots and remaining delivery docs.
 
 ## Implemented source
 
