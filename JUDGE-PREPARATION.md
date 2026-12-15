@@ -343,7 +343,7 @@ This is a documentation milestone; it does not change API/database behavior. A l
 
 ## Milestone 9 — Browser login-page render before database setup
 
-Microsoft Edge loaded the running Vite frontend and rendered the login page at 1440x1000. The capture is in [`screenshots/login-pre-database.png`](screenshots/login-pre-database.png) and linked from the README. This confirms the frontend can render in a real browser; it does not verify login, API communication, roles, or database workflows. No credentials were entered.
+Microsoft Edge loaded the running Vite frontend and rendered the login page at 1440x1000. The capture is in [`screenshots/login-pre-database.png`](screenshots/login-pre-database.png) and linked from the README. An interactive browser check confirmed the Email and Password fields are required: empty submit focuses Email; a sample-format address with no password focuses Password. The sample was cleared, the console showed no errors, and no login request or credentials were submitted. This does not verify authentication, API communication, roles, or database workflows.
 
 **Likely question:** “Where can I see how a saved answer connects to its result?”
 

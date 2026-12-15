@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 2:02 PM IST
+**Updated:** 2026-12-15, 2:10 PM IST
 
 ## Scope and development mode
 
@@ -68,7 +68,7 @@
 - Swagger's `StudentOptionResponse` schema has only `id`, `text`, `sortOrder` (verified previously); the unit suite also verifies this DTO has no property named like correctness metadata.
 - `ConvertFrom-Json` successfully parsed the collection and environment; 27 requests and 22 environment values were enumerated. This validates syntax only, not the API responses/assertions.
 - InitialCreate migration generation/build succeeded. NuGet vulnerability audits previously reported no vulnerable packages.
-- Microsoft Edge headless loaded the actual Vite frontend at 1440x1000; `screenshots/login-pre-database.png` captures the rendered login page. This is a visual load check only; no login was submitted and no DB/API workflow was exercised by this capture.
+- Microsoft Edge headless loaded the Vite frontend at 1440x1000; `screenshots/login-pre-database.png` captures the rendered login page. Interactive browser checks confirmed both login inputs are required: empty submit focused Email, and a valid-format example address with empty password focused Password. No login request was submitted, the example address was cleared, and the browser console had no errors. DB/API workflows remain unverified.
 - PostgreSQL services and port 5432 are available, but no local connection string/login is configured. Migration application, actual data CRUD, successful login, row lock behavior, concurrent writes/submission, unique-result handling, worker restart recovery, actual monitoring inserts/dashboard counts, full HTTP/Postman workflows and browser E2E remain unverified.
 
 ## Current blockers / next work
