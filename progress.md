@@ -5,64 +5,47 @@
 
 ## Scope boundary
 
-- All project reads, writes, and commands for this task are restricted to `D:\project`.
-- Do not inspect or modify files outside this folder, other projects, databases, or external repositories.
-- Keep future progress notes in this file.
+All project reads, writes, and commands are restricted to `D:\project`. Keep source, generated files, and this work log here. Do not inspect or modify other projects or databases.
 
-## Initial inspection
+## Requirements and design
 
-- Folder contents at start: `prompt 2.txt`, `promt 1.txt`, and `RST_DevSprint_Problem_Statement.pdf`.
-- No `progress.md` or `AGENTS.md` was present at the folder root.
-- Read both prompt files and extracted the PDF text. The PDF reports 15 pages; page 15 had no extractable text, and pages 1–14 were readable.
-- No implementation, environment inspection, Git operation, build, or test has been started.
+- [x] Read both supplied prompts and extract the official problem statement (PDF pp. 1–14; p. 15 has no extractable text).
+- [x] Keep `D:\project` as the project boundary.
+- [x] Create `REQUIREMENTS-CHECKLIST.md` with PDF page references; feature items stay unchecked until verified.
+- [x] Choose .NET 10, which the official PDF permits and which is installed/supported here. .NET 8 support ended 2026-11-09 (Microsoft lifecycle: https://learn.microsoft.com/lifecycle/products/microsoft-net-and-net-core).
 
-## Project direction recorded from the files
+## Environment and external project state
 
-- Project: ExamSphere, an online examination and browser-activity monitoring system for RST DevSprint.
-- Prompt-specific stack: React + Vite + JavaScript, Tailwind CSS, Lucide React, ASP.NET Core Web API on .NET 8, PostgreSQL, EF Core/Npgsql, JWT, Swagger/OpenAPI, Postman, Git/GitHub.
-- Official PDF permits .NET 8 or .NET 10, PostgreSQL or SQL Server, and React, Angular, or ASP.NET MVC; the supplied prompts narrow the intended choices as listed above.
-- Core requirements include role-based authentication, user/subject/question management, scheduled exams and assignments, persisted answers, server-side automatic finalization, evaluation/results, browser activity logs, dashboards, API documentation/testing, and setup/architecture documentation.
-- The supplied prompts also require a page-referenced requirements checklist before development, at least five genuine commits, a public individual repository named `RST_DevSprint_PrachiNayak`, and organizer collaborator `ricrbhopal`.
-- Secrets and real credentials must not be committed. Browser activity is best-effort evidence, not proof of misconduct.
+- GitHub CLI account: `peehu06`; intended public repo: https://github.com/peehu06/RST_DevSprint_PrachiNayak.
+- GitHub collaborator listing currently shows only `peehu06`; organizer `ricrbhopal` still needs to be invited in repository settings.
+- Installed: .NET SDK 10.0.100/runtime 10.0.x; Node 26.13.1; npm 11.20.0; Git 2.55.0; GitHub CLI 2.106.1; PostgreSQL client 19.
+- PostgreSQL 17 and 19 services run; `localhost:5432` is accepting connections. Both passwordless login probes failed. Database creation, migrations, and DB-backed features await local credentials.
 
-## Status
+## Git milestones
 
-- [x] Inspect folder root and inventory files.
-- [x] Read supplied prompts and official problem statement.
-- [x] Establish folder-only scope and progress tracking.
-- [ ] Create `REQUIREMENTS-CHECKLIST.md` with PDF page references before implementation.
-- [ ] Begin any development only within `D:\project` and track each milestone here.
+- [x] Commit 1: requirements and project scope — `0606ecd`, pushed to `main`.
+- [x] Commit 2: API/frontend scaffold, PostgreSQL provider configuration, and startup docs.
+- [ ] Commit 3: authentication, roles, user/subject/question APIs.
+- [ ] Commit 4: exam scheduling, assignments, answer persistence, and automatic finalization.
+- [ ] Commit 5: student workflow, results, browser activity, dashboards.
+- [ ] Commit 6: API docs, Postman collection, setup/viva docs, and final verification.
 
-## Development started — 2026-12-15
+## Implemented
 
-### Environment and repository findings
+- ASP.NET Core API on .NET 10 with Swagger UI, CORS for Vite, Problem Details error handling, `/api/health`, and an EF Core `ApplicationDbContext` configured for PostgreSQL.
+- React 19/Vite 8 frontend with Tailwind CSS 4 and Lucide React. The initial page makes a real health request and does not display fake statistics.
+- Environment examples contain placeholders only; root Git ignore rules exclude local environment files, build outputs, the input prompts, and official PDF.
+- Root `README.md` and `docs/HOW-TO-RUN.md` describe scaffold setup and known unfinished DB steps.
 
-- `D:\project` did not contain a Git repository; the GitHub CLI is authenticated as `peehu06`.
-- The intended public repository already exists: `https://github.com/peehu06/RST_DevSprint_PrachiNayak`.
-- Installed: .NET SDK 10.0.100/runtime 10.0.x, Node 26.13.1, npm 11.20.0, Git 2.55.0, GitHub CLI 2.106.1, PostgreSQL client 19.
-- PostgreSQL 17 and 19 Windows services are running; `localhost:5432` accepts connections. Passwordless connections as the current Windows user and PostgreSQL superuser both fail, so database creation/migration awaits credentials.
-- .NET 8 SDK/runtime is not installed. The official PDF (p. 6) permits .NET 8 or .NET 10. Microsoft lists .NET 8 support ending 2026-11-09; using installed, supported .NET 10 keeps the implementation on the official stack and avoids installing an unsupported runtime. Source: https://learn.microsoft.com/lifecycle/products/microsoft-net-and-net-core
-- Requirements extracted into `REQUIREMENTS-CHECKLIST.md`; all implementation items remain unchecked until verified.
+## Verification
 
-### Milestones
+- [x] Backend build: `dotnet build backend/ExamSphere.Api.csproj` — passed with 0 warnings and 0 errors.
+- [x] Frontend build: `npm run build` — passed with Vite 8.4.3.\n- [x] Frontend lint: `npm run lint` — passed.
+- [x] NuGet vulnerability audit — no vulnerable packages after pinning patched `Microsoft.Bcl.Cryptography` 10.0.16.
+- [x] Runtime smoke: `/api/health` returned `status=ok`, `databaseConfigured=false`; Swagger UI returned HTTP 200.
+- [ ] Database login/migrations and feature-level checks await local PostgreSQL credentials.
 
-- [x] Read project instructions and problem statement; set the project scope boundary.
-- [x] Check local environment and confirm intended public repository.
-- [x] Create page-referenced requirements checklist.
-- [ ] Commit 1: requirements and project setup documentation.
-- [ ] Commit 2: backend/frontend scaffold and PostgreSQL configuration.
-- [ ] Commit 3: authentication, roles, and user/subject/question APIs.
-- [ ] Commit 4: exam scheduling, assignments, answers, and automatic finalization.
-- [ ] Commit 5: student workflow, results, monitoring, and dashboards.
-- [ ] Commit 6: documentation, Postman collection, and final verification.
+## Workspace note
 
-### Current blockers
+An initial directory-creation command ran relative to `backend`, leaving several empty, untracked directories nested under `backend\backend`, `backend\frontend`, and `backend\docs`/`postman`/`screenshots`. A removal command was rejected by shell policy; those folders contain no files and are outside the tracked source. Intended project files are under root `backend`, `frontend`, `docs`, and `postman`.
 
-- PostgreSQL server is reachable but requires a database login. Keep credentials local and out of Git; request them only when database setup is ready.
-
-### Repository status
-
-- GitHub remote: `peehu06/RST_DevSprint_PrachiNayak` (public, empty before this work).
-- Organizer collaborator check: `ricrbhopal` is not listed; remind participant to invite via repository settings.
-- User-provided prompt and PDF files stay in the local workspace and are excluded from the public application repository.
-- Framework selection: .NET 10, permitted by PDF p. 6 and supported by the installed SDK/runtime; .NET 8 support ended 2026-11-09.

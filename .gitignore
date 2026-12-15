@@ -28,3 +28,7 @@
 /prompt 2.txt
 /promt 1.txt
 /RST_DevSprint_Problem_Statement.pdf
+/backend/WeatherForecast.cs
+/backend/Controllers/WeatherForecastController.cs
+/backend/ExamSphere.Api.http
+/frontend/src/App.css

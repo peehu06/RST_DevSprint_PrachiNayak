@@ -4,23 +4,49 @@ ExamSphere is an online examination platform for the RST DevSprint .NET competit
 
 ## Project status
 
-Implementation is in progress. See [progress.md](progress.md) for the current work log and [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for the page-referenced acceptance criteria. Features remain unchecked until verified.
+Implementation is in progress. See [progress.md](progress.md) for the current work log and [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced acceptance criteria. Features remain unchecked until verified.
 
-## Planned stack
+## Stack
 
 - React, Vite, JavaScript, Tailwind CSS, Lucide React
 - ASP.NET Core Web API on .NET 10
 - PostgreSQL with Entity Framework Core and Npgsql
-- JWT authentication, Swagger/OpenAPI, and a Postman collection
+- JWT authentication, Swagger/OpenAPI, Postman
 
 The official problem statement allows .NET 8 or .NET 10. .NET 10 is selected because it is installed in the development environment and remains supported; .NET 8 support ended on 2026-11-09. See Microsoft's [support dates](https://learn.microsoft.com/lifecycle/products/microsoft-net-and-net-core).
 
-## Requirements and scope
+## Current scaffold
 
-The solution must support role-based administration, subject/question management, scheduled examinations, persisted answers, server-side automatic finalization, result review/publication, browser activity signals, and database-backed dashboards. The official PDF remains the requirements source of truth.
+The frontend is in `frontend/`; the ASP.NET API and `ApplicationDbContext` are in `backend/`. PostgreSQL connection and JWT values are read from environment variables and must be provided locally. No real credentials belong in this repository.
 
-All project work is scoped to this repository. Local credentials and secret configuration must stay out of Git.
+## Start the API
 
-## Setup
+In PowerShell, set local values using the keys shown in `backend/.env.example`, then run:
 
-Setup commands and database configuration will be added after the application scaffold is in place.
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=examsphere_db;Username=postgres;Password=your-local-password"
+$env:ASPNETCORE_URLS = "http://localhost:5080"
+dotnet run --project backend/ExamSphere.Api.csproj
+```
+
+Swagger UI is at `http://localhost:5080/swagger`; the health endpoint is `http://localhost:5080/api/health`. Database migrations and login require the remaining application work and a local PostgreSQL login.
+
+## Start the frontend
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+The Vite app reads `VITE_API_BASE_URL` from `frontend/.env.local` if present; otherwise it checks `http://localhost:5080/api`.
+
+## Build commands
+
+```powershell
+dotnet build backend/ExamSphere.Api.csproj
+cd frontend
+npm run build
+```
+
+The full feature list and delivery requirements are tracked in `REQUIREMENTS-CHECKLIST.md`.
