@@ -1,80 +1,84 @@
 # ExamSphere Requirements Checklist
 
-Status rule: keep an item unchecked until the implementation exists and has been verified. Source page numbers refer to `RST_DevSprint_Problem_Statement.pdf`; extra constraints come from the supplied `prompt 2.txt` and `promt 1.txt`.
+Status rule: do not mark a requirement verified until its code exists and supporting build/test evidence is recorded. Page numbers refer to `RST_DevSprint_Problem_Statement.pdf`; prompt-specific items are labeled separately.
 
-## Project rules and architecture
+## Implementation, evidence and status tracking
 
-- [ ] Original, working frontend and backend completed within the competition's 8-hour development window (PDF pp. 2, 13).
-- [ ] Participant's own public GitHub repository is named `RST_DevSprint_PrachiNayak`; add or verify organizer `ricrbhopal` as collaborator (PDF p. 8; prompt 2).
-- [ ] At least five meaningful, truthful commits; no fabricated or bulk-final history (PDF pp. 8–9; prompt 2).
-- [ ] Required stack and structure: React + Vite + JavaScript, Tailwind CSS, Lucide React; ASP.NET Core Web API, C#, .NET; PostgreSQL, EF Core/Npgsql; JWT; Swagger/OpenAPI; Postman; Git/GitHub (PDF pp. 6–7, 9; prompt 2).
-- [ ] Layered Controllers/Services/Data architecture, dependency injection, DTOs, async database calls, REST conventions, validation, centralized errors, EF migrations (PDF p. 6).
-- [ ] Use the official PDF as requirements source of truth; document prompt-specific choices. (The PDF permits .NET 8 or .NET 10; .NET 10 is selected because it is installed and supported.)
+| Requirement | PDF reference | Code location (current/planned) | Test/verification evidence | Status |
+|---|---|---|---|---|
+| Original working React frontend and ASP.NET backend | pp. 2, 6 | `frontend/`, `backend/` | `dotnet build`; `npm run build`; `/api/health`; Swagger HTTP 200 | Scaffold verified; features pending |
+| Authentication, three roles, user admin, backend authorization | p. 3 | `backend/Controllers/AuthController.cs`, `UsersController.cs`, `backend/Services/AuthService.cs`, `UserService.cs`, `backend/Program.cs` | Build passed; unauthenticated user route returned 401 ProblemDetails; invalid login DTO returned 400. Successful DB login/deactivation checks pending. | Code implemented; DB behavior unverified |
+| Subjects and four-option MCQs, correct-answer confidentiality | p. 4 | `backend/Controllers/SubjectsController.cs`, `QuestionsController.cs`, `backend/Services/SubjectService.cs`, `QuestionService.cs`, `backend/DTOs/` | Build passed; PostgreSQL CRUD and answer-leak checks pending. | Code implemented; DB behavior unverified |
+| Exam configuration, scheduling, assignment, publication, server timing | p. 4 | `backend/Controllers/ExamsController.cs`, `backend/Services/ExamService.cs` | Pending | Not implemented |
+| Student attempt UI, persisted answers, resume, submission | p. 5 | `frontend/src/pages/ExamPage.jsx`, `backend/Controllers/AttemptsController.cs` | Pending | Not implemented |
+| Evaluation, unique result, result access/publication | p. 5 | `backend/Services/ResultService.cs`, `ResultsController.cs` | Pending | Not implemented |
+| Browser activity capture and authorized monitoring | pp. 5–6 | `frontend/src/hooks/`, `backend/Controllers/MonitoringController.cs` | Pending | Not implemented |
+| Database-backed role dashboards | p. 6 | `backend/Controllers/DashboardsController.cs`, `frontend/src/pages/` | Pending | Not implemented |
+| Controllers/services/data separation, DTOs, DI, async, errors, migrations | p. 6 | `backend/Controllers/`, `Services/`, `Data/`, `Middleware/`, `Migrations/` | Build passed; InitialCreate migration generated, not applied. | Partial; schema application pending |
+| Swagger/OpenAPI and Postman endpoint collection/scenarios | pp. 6–7 | `backend/Program.cs`, `postman/ExamSphere.postman_collection.json` | Swagger HTTP 200 and Bearer scheme verified; Postman pending. | Partial scaffold |
+| Focused xUnit tests and PostgreSQL integration tests | additional requirements | `tests/ExamSphere.Api.Tests/`, `backend/Services/` | xUnit v3: 7 tests passed for MCQ rules and password hashing. Timing, attempt, ownership, confidentiality and PostgreSQL integration tests pending. | Partial; focused baseline exists |
+| Suggested relational schema and constraints | p. 7 | `backend/Models/`, `Data/ApplicationDbContext.cs`, `Migrations/20261215063249_InitialCreate.cs` | EF migration generated and compiled; live PostgreSQL migration pending. | Partial; database application pending |
+| Repository created within 24h; public individual repo; 5+ meaningful commits; organizer invite | pp. 8–9 | GitHub repository and commit history | Public repo checked; `created_at` recorded; exact statement release timestamp unavailable; organizer absent | Partially verified; manual follow-up needed |
+| README contents and screenshots | pp. 9–10 | `README.md`, `screenshots/` | README scaffold only; screenshots pending | Partial |
+| Required docs and environment examples | p. 11 | `API-CONTRACTS.md`, `THIRD_PARTY_NOTICES.md`, `docs/`, `backend/.env.example`, `frontend/.env.example` | Contracts and notices created; remaining required docs pending. | Partial |
+| Deliverables and no exposed secrets | p. 12 | Root and subfolder docs/config | No actual secrets in staged config; final scan pending | Partial |
+| Server enforcement, recovery, reliable small implementation | p. 13 | `backend/BackgroundServices/`, `Services/` | Pending | Not implemented |
+| Success workflow and explainable code | p. 14 | Full application and demo docs | Pending | Not implemented |
 
-## Authentication and user management
+## Detailed acceptance checklist
+
+### Project rules and architecture
+
+- [ ] Original, working frontend and backend completed within the 8-hour competition window (PDF pp. 2, 13).
+- [ ] Public individual GitHub repository named `RST_DevSprint_PrachiNayak`; verify organizer `ricrbhopal` collaboration (PDF p. 8; prompt 2).
+- [ ] At least five genuine meaningful commits with clear messages; no fabricated or bulk-final history (PDF pp. 8–9).
+- [ ] Use React + Vite + JavaScript, Tailwind CSS, Lucide React; ASP.NET Core API, C#, .NET; PostgreSQL, EF Core/Npgsql; JWT; Swagger/OpenAPI; Postman; Git/GitHub (PDF pp. 6–7, 9; prompt 2).
+- [ ] Use Controllers/Services/Data layers, DI, DTOs, async operations, REST, server validation, centralized errors, EF migrations (PDF p. 6).
+
+### Authentication and access control
 
 - [ ] Email/password login with JWT-protected APIs (PDF p. 3).
-- [ ] Administrator, Examiner, and Student roles with backend-enforced access control (PDF pp. 3, 6).
-- [ ] Administrator can create, update, deactivate, and view accounts (PDF p. 3; prompt 2).
-- [ ] Passwords are securely hashed; privileged roles cannot be self-registered; deactivated accounts cannot authenticate (prompt 2).
-- [ ] Examiner access is limited to authorized examinations, subjects, students, results, and activity logs; students can access only their own assigned attempts and published results (PDF pp. 3, 5–6; prompt 2).
+- [ ] Administrator, Examiner, Student roles and backend enforcement (PDF pp. 3, 6).
+- [ ] Administrator can create, update, deactivate, activate, and view user accounts (PDF p. 3; prompt 2).
+- [ ] PasswordHasher, active-account checks, no public privileged registration, JWT signature/issuer/audience/expiry validation (prompt 2 and additional requirements).
+- [ ] Examiner resource ownership; student isolation to assigned exams, own attempts, and own published results (PDF pp. 3, 5–6).
+- [ ] Login and monitoring rate limits; restrictive CORS (additional requirements).
 
-## Subjects and question bank
+### Subjects, questions and immutability
 
-- [ ] Authorized subject create/read/update/deactivate or delete operations (PDF p. 4).
-- [ ] Question CRUD, subject filtering/search, marks and Easy/Medium/Hard difficulty (PDF p. 4; prompt 2).
-- [ ] MCQs have exactly four options and exactly one correct answer (PDF p. 4).
-- [ ] Correct answers never appear in student-facing exam responses (PDF p. 4).
-- [ ] Changes cannot rewrite the historical questions/results of published or attempted exams (prompt 2).
+- [ ] Authorized subject CRUD (PDF p. 4).
+- [ ] Question CRUD, subject filtering/search, marks, Easy/Medium/Hard (PDF p. 4; prompt 2).
+- [ ] Exactly four options and one correct answer per MCQ (PDF p. 4).
+- [ ] Correct answers never appear in student-facing responses, nested DTOs, or option metadata (PDF p. 4; additional requirements).
+- [ ] Published/attempted exam questions, options, marks, and correct answers are immutable (prompt 2; additional requirements).
 
-## Examinations and scheduling
+### Examinations, timing and attempts
 
-- [ ] Examiners configure title, description/instructions, subject, questions, total/passing marks, start/end times, optional duration, assignments, and publication status (PDF p. 4).
-- [ ] Backend blocks attempts before start and at/after end; eligible assigned students can start when the window opens (PDF pp. 4–5, 13).
-- [ ] Backend server time is authoritative; timestamps are UTC; UI presents configured local time (PDF p. 4).
-- [ ] Per-attempt deadline is the earlier of the scheduled end and attempt start plus optional duration (PDF p. 4; prompt 2).
-- [ ] Expired attempts automatically finalize in a server-side background service, including overdue attempts recovered after restart; browser countdown is display-only (PDF pp. 4, 13; prompt 2).
-- [ ] Deadline and assignment/publication eligibility are validated on every relevant API request (prompt 2).
+- [ ] Configure exam title, description/instructions, subject, questions, total/passing marks, UTC start/end, optional duration, assignments, publication status (PDF p. 4).
+- [ ] Server rejects start before the window and at/after its end (PDF pp. 4–5, 13).
+- [ ] Use injectable `TimeProvider`; persist deadline = earlier of scheduled end and start + duration; scheduled end when no duration is configured (PDF p. 4; additional requirements).
+- [ ] BackgroundService auto-finalizes expired attempts and recovers overdue attempts at startup (PDF pp. 4, 13).
+- [ ] Reject late answers even if background worker is delayed; prevent finalized-attempt changes/reopening (prompt 2; additional requirements).
+- [ ] Validate assigned student, exam question membership, and selected option/question membership (additional requirements).
+- [ ] Transactions/concurrency protection across saving answers, manual submit, and automatic finalization; unique attempt/answer/result constraints (prompt 2; additional requirements).
 
-## Student exam flow and evaluation
+### Student experience, evaluation, monitoring and dashboards
 
-- [ ] Student dashboard lists assigned upcoming, available, and completed exams with eligibility status (PDF p. 5; prompt 2).
-- [ ] Exam UI displays instructions, questions/options, navigation, answered state, server-based timer, save status, and confirmed manual submission (PDF p. 5; prompt 2).
-- [ ] Answers persist to PostgreSQL, restore after refresh/reconnect, and cannot be changed after deadline/finalization (PDF p. 5; prompt 2).
-- [ ] Server evaluates MCQs and calculates marks, percentage, pass/fail, correct/incorrect/unanswered counts, and submission mode/time; unanswered defaults to zero (PDF p. 5; prompt 2).
-- [ ] Manual and automatic finalization are concurrency-safe and produce at most one result per attempt (PDF p. 5; prompt 2).
-- [ ] Students see only their own published results; examiners see their managed exams; admins can see all (PDF p. 5).
+- [ ] Student list, instructions, navigation, answer status, server timer, save status, confirmed submit, refresh/reconnect restoration (PDF p. 5; prompt 2).
+- [ ] Evaluate MCQs server-side; calculate marks, percent, pass/fail, correct/incorrect/unanswered, submission mode/time; unanswered receive zero (PDF p. 5; prompt 2).
+- [ ] Exactly one result per attempt; staff review/publish; students read only their published own result (PDF p. 5).
+- [ ] Monitor tab, focus, fullscreen, copy, paste, and context menu events; record event, server time, user/exam/attempt, warning (PDF p. 5).
+- [ ] Show activity logs/counts only to authorized staff; describe monitoring as best-effort review signals (PDF pp. 5–6).
+- [ ] Database-backed admin/examiner/student dashboards; no fake data (PDF p. 6; prompt 1).
 
-## Browser activity monitoring
+### Database, security, testing and deliverables
 
-- [ ] Record tab visibility changes, focus loss, fullscreen exits, copy, paste, and context-menu events during active attempts (PDF p. 5).
-- [ ] Persist server-received time, student/exam/attempt identity, event type, and whether a warning was shown (PDF p. 5).
-- [ ] Validate attempt ownership and active status; show suitable student warnings; limit duplicate/noisy requests (prompt 2).
-- [ ] Present activity logs/counts to authorized examiners; describe monitoring as best-effort review evidence, not cheating prevention (PDF pp. 5–6).
-
-## Dashboards
-
-- [ ] Admin dashboard uses database-backed student/examiner/exam counts, schedule status, participation, pass/fail summaries, and recent activity (PDF p. 6).
-- [ ] Examiner dashboard shows only managed exams/students and their question, assignment, attempt, results, and activity summaries (PDF p. 6; prompt 2).
-- [ ] Student dashboard shows assigned exams, status, and own published results (prompt 2).
-- [ ] No fake dashboard statistics or placeholder mock APIs (prompt 1).
-
-## Database, seed data, and security
-
-- [ ] PostgreSQL schema includes Users, Subjects, Questions, QuestionOptions, Examinations, ExamQuestions, ExamAssignments, ExamAttempts, StudentAnswers, ExamResults, and ExamActivityLogs (PDF p. 7; prompt 2).
-- [ ] Foreign keys, indexes, uniqueness constraints, UTC timestamps, migrations, and idempotent development seed data (prompt 2).
-- [ ] Development seed includes demo admin/examiner/student, subjects, at least 10 meaningful MCQs, and usable upcoming/current/short-duration exams (prompt 2).
-- [ ] No real passwords, JWT secrets, tokens, or private connection strings in Git; environment examples contain placeholders only (PDF p. 12; prompt 2).
-- [ ] Secure defaults, server validation, SQL-injection-safe data access, and centralized error handling (PDF p. 12).
-
-## API, documentation, and delivery
-
-- [ ] Swagger/OpenAPI documents endpoints and supports JWT authorization (PDF pp. 6, 12).
-- [ ] Importable Postman collection covers auth, users, subjects, questions, exams/assignments, attempts/answers, results, monitoring, and dashboards (PDF pp. 7, 12).
-- [ ] Postman demonstration includes success, unauthorized, invalid input, out-of-window start, and finalized-attempt submit cases (PDF p. 7).
-- [ ] README covers problem, features, stack, prerequisites/setup, API, screenshots, schema, and future improvements (PDF pp. 9–10).
-- [ ] `docs/API-DOCUMENTATION.md`, `ER-DIAGRAM.md`, `ARCHITECTURE.md`, and `HOW-TO-RUN.md` exist and are accurate (PDF p. 11).
-- [ ] EF migrations, working app, demo account setup, architecture explanation, and source are delivered (PDF p. 12).
-- [ ] Beginner-friendly Hinglish explanations and viva/demo guide reflect implemented code (prompt 2).
-- [ ] Relevant frontend/backend build and requested scenario checks are run; report only actual results (PDF pp. 7, 14; prompt 2).
-- [ ] End-to-end workflow is demonstrated: admin creates accounts; examiner creates questions/exam/assignment; student attempts/saves/refreshes; server auto-finalizes; examiner reviews/publishes; student sees own result; unauthorized operations fail (PDF p. 14; prompt 2).
+- [ ] PostgreSQL schema for Users, Subjects, Questions, QuestionOptions, Examinations, ExamQuestions, ExamAssignments, ExamAttempts, StudentAnswers, ExamResults, ExamActivityLogs (PDF p. 7; prompt 2).
+- [ ] Foreign keys, indexes, uniqueness, UTC timestamps, migrations, idempotent development seed (prompt 2).
+- [ ] Demo users, sample subjects, at least 10 meaningful questions and usable exams (prompt 2).
+- [ ] No credentials/secrets/tokens in Git; no production secrets in sample configs (PDF p. 12; prompt 2).
+- [ ] Swagger JWT support; importable Postman collection for all endpoint families and negative cases (PDF pp. 6–7, 12).
+- [ ] README, architecture, ER, API, setup, screenshots, demo account instructions, limitations, viva guide (PDF pp. 9–12; prompt 2).
+- [ ] Focused xUnit timing, answer, evaluation, ownership, confidentiality tests; PostgreSQL integration tests where practical (additional requirements).
+- [ ] Execute and record actual checks; do not report unrun tests as passed (PDF pp. 7, 14).
+- [ ] End-to-end workflow: admin, examiner, student, persisted answers, monitoring, automatic finalization, results, access denial, Swagger/Postman, DB, and Git history (PDF p. 14; prompt 2).

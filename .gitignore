@@ -8,6 +8,7 @@
 # Dependencies and local tooling
 **/node_modules/
 .dotnet/
+**/.local/
 
 # Local secrets and environment files
 .env

@@ -4,7 +4,7 @@ The backend targets .NET 10 and the frontend uses Vite. Keep local connection st
 
 ## PostgreSQL
 
-Create a local database named `examsphere_db` after configuring a PostgreSQL login. Current development credentials are not available to this workspace, so the database and migrations have not yet been applied. The API configuration key is `ConnectionStrings__DefaultConnection`; `backend/.env.example` shows the format.
+Create a local database named `examsphere_db` after configuring a PostgreSQL login. Current development credentials are not available to this workspace, so the database and migrations have not yet been applied. Copy `backend/.env.example` to `backend/.env.local` and edit it locally; the API and EF design-time factory load this ignored file. Environment variables take precedence. Never commit `.env.local`.
 
 ## Backend
 
@@ -29,3 +29,12 @@ The UI calls the API at `http://localhost:5080/api` by default. Set `VITE_API_BA
 ## Build
 
 From the project root run `dotnet build backend/ExamSphere.Api.csproj`; from `frontend/` run `npm run build`.
+
+## Database migration
+
+After creating `examsphere_db` and filling `backend/.env.local`, run from `backend/`:
+
+```powershell
+dotnet tool restore
+dotnet ef database update
+```

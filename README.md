@@ -4,7 +4,7 @@ ExamSphere is an online examination platform for the RST DevSprint .NET competit
 
 ## Project status
 
-Implementation is in progress. See [progress.md](progress.md) for the current work log and [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced acceptance criteria. Features remain unchecked until verified.
+Implementation is in progress. See [PROGRESS.md](PROGRESS.md) for the current work log and [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced acceptance criteria. Features remain unchecked until verified.
 
 ## Stack
 
@@ -19,9 +19,9 @@ The official problem statement allows .NET 8 or .NET 10. .NET 10 is selected bec
 
 The frontend is in `frontend/`; the ASP.NET API and `ApplicationDbContext` are in `backend/`. PostgreSQL connection and JWT values are read from environment variables and must be provided locally. No real credentials belong in this repository.
 
-## Start the API
+## Configure and start the API
 
-In PowerShell, set local values using the keys shown in `backend/.env.example`, then run:
+Copy `backend/.env.example` to `backend/.env.local` and fill in local PostgreSQL credentials and a strong JWT key. `.env.local` is ignored by Git and loaded by the API and EF tooling. The database must be created locally before applying migrations.
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=examsphere_db;Username=postgres;Password=your-local-password"
@@ -29,7 +29,9 @@ $env:ASPNETCORE_URLS = "http://localhost:5080"
 dotnet run --project backend/ExamSphere.Api.csproj
 ```
 
-Swagger UI is at `http://localhost:5080/swagger`; the health endpoint is `http://localhost:5080/api/health`. Database migrations and login require the remaining application work and a local PostgreSQL login.
+Swagger UI is at `http://localhost:5080/swagger`; the health endpoint is `http://localhost:5080/api/health`. Login and management APIs are implemented, but require a working PostgreSQL database and are not yet end-to-end verified.
+
+After creating `examsphere_db`, apply the checked-in EF migration from `backend/` with `dotnet tool restore` and `dotnet ef database update`.
 
 ## Start the frontend
 
@@ -48,5 +50,15 @@ dotnet build backend/ExamSphere.Api.csproj
 cd frontend
 npm run build
 ```
+
+## Run the current unit tests
+
+The test project uses xUnit v3 with the .NET 10 Microsoft Testing Platform runner configured in `global.json`:
+
+```powershell
+dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj
+```
+
+The focused unit tests do not replace PostgreSQL integration tests; those require a configured local database.
 
 The full feature list and delivery requirements are tracked in `REQUIREMENTS-CHECKLIST.md`.

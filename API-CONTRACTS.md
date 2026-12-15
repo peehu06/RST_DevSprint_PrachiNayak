@@ -1,0 +1,114 @@
+# API Contracts
+
+This file defines the JSON contract before role-based feature endpoints are implemented. Base path is `/api`; requests and responses use `application/json`. All timestamps are ISO 8601 UTC strings ending in `Z`. IDs are positive integers. `Authorization: Bearer <accessToken>` is required except for health and login.
+
+## Common rules
+
+- Authentication: JWT bearer token with validated signature, issuer, audience, and expiry. Disabled accounts are rejected on protected requests.
+- Authorization: route roles are checked on the server. Examiners can access only records they own; students can access only their assigned exams, attempts, and published results. Administrators can view/manage all exams, users, subjects, questions, assignments, monitoring, and results.
+- Request validation errors, missing resources, conflicts, rate limits, and internal errors use RFC 9457/7807 `ProblemDetails`; internal stack traces and secrets are never returned.
+- Standard error body:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Request could not be completed",
+  "status": 400,
+  "detail": "A concise safe explanation",
+  "instance": "/api/resource",
+  "traceId": "00-..."
+}
+```
+
+- Planned limits: login 5 requests/minute/IP; activity events 60 requests/minute/attempt. Return `429 Too Many Requests` with `Retry-After` when limited.
+- Exam questions, options, marks and answer keys become immutable when published or once an attempt exists. Student DTOs never contain `isCorrect`, answer keys, or scoring metadata.
+
+## Health and authentication
+
+| Method and path | Roles | Request | Response |
+|---|---|---|---|
+| `GET /health` | Public | None | `service`, `status`, `databaseConfigured` |
+| `POST /auth/login` | Public; rate limited | `LoginRequest` | `AuthResponse` |
+| `GET /auth/me` | Any active user | None | `CurrentUserResponse` |
+
+`LoginRequest`: `{ "email": "student@example.test", "password": "local-password" }`.
+
+`AuthResponse`: `{ "accessToken": "...", "tokenType": "Bearer", "expiresAtUtc": "...Z", "user": { "id": 7, "fullName": "Student One", "email": "student@example.test", "role": "Student" } }`.
+
+## Users, subjects and questions
+
+| Method and path | Roles | Request | Response |
+|---|---|---|---|
+| `GET /users?role=&search=` | Administrator | Query filters | `UserSummary[]` |
+| `POST /users` | Administrator | `CreateUserRequest` | `UserSummary` (201); password is never returned |
+| `GET /users/{userId}` | Administrator | None | `UserSummary` |
+| `PUT /users/{userId}` | Administrator | `UpdateUserRequest` | `UserSummary` |
+| `POST /users/{userId}/deactivate` | Administrator | None | 204 |
+| `POST /users/{userId}/activate` | Administrator | None | 204 |
+| `GET /subjects` | Administrator; Examiner (owned only) | None | `SubjectResponse[]` |
+| `POST /subjects` | Administrator; Examiner | `SubjectRequest` | `SubjectResponse` (201) |
+| `GET /subjects/{subjectId}` | Administrator; owning Examiner | None | `SubjectResponse` |
+| `PUT /subjects/{subjectId}` | Administrator; owning Examiner | `SubjectRequest` | `SubjectResponse` |
+| `DELETE /subjects/{subjectId}` | Administrator; owning Examiner | None | 204 (soft deactivate) |
+| `GET /questions?subjectId=&difficulty=&search=` | Administrator; Examiner (owned subjects only) | Query filters | `QuestionStaffResponse[]` |
+| `POST /questions` | Administrator; Examiner (owned subject only) | `QuestionRequest` | `QuestionStaffResponse` (201) |
+| `GET /questions/{questionId}` | Administrator; owning Examiner | None | `QuestionStaffResponse` |
+| `PUT /questions/{questionId}` | Administrator; owning Examiner | `QuestionRequest` | `QuestionStaffResponse` |
+| `DELETE /questions/{questionId}` | Administrator; owning Examiner | None | 204 (archive; conflict if locked/in use) |
+
+`CreateUserRequest`: `{ "fullName": "Student One", "email": "student@example.test", "password": "local-password", "role": "Student" }`. The password is hashed with ASP.NET Core `PasswordHasher<User>`. Only an Administrator can set roles; public registration is not provided.
+
+`SubjectRequest`: `{ "name": "Mathematics", "description": "Algebra and geometry" }`.
+
+`QuestionRequest`: `{ "subjectId": 2, "text": "...", "marks": 2, "difficulty": "Easy", "options": [{ "text": "A", "isCorrect": false }, { "text": "B", "isCorrect": true }, { "text": "C", "isCorrect": false }, { "text": "D", "isCorrect": false }] }`. Exactly four options and one correct option are required. `QuestionStaffResponse` can include correctness because only authorized staff routes return it.
+
+## Examinations and assignments
+
+| Method and path | Roles | Request | Response |
+|---|---|---|---|
+| `GET /exams` | Administrator (all); Examiner (owned) | Optional `status` | `ExamStaffResponse[]` |
+| `POST /exams` | Administrator; Examiner | `ExamRequest` | `ExamStaffResponse` (201) |
+| `GET /exams/{examId}` | Administrator; owning Examiner | None | `ExamStaffResponse` |
+| `PUT /exams/{examId}` | Administrator; owning Examiner | `ExamRequest` | `ExamStaffResponse` |
+| `POST /exams/{examId}/publish` | Administrator; owning Examiner | None | `ExamStaffResponse` |
+| `POST /exams/{examId}/unpublish` | Administrator; owning Examiner | None | `ExamStaffResponse` |
+| `PUT /exams/{examId}/assignments` | Administrator; owning Examiner | `{ "studentIds": [7, 8] }` | `AssignmentResponse[]` |
+| `GET /exams/{examId}/assignments` | Administrator; owning Examiner | None | `AssignmentResponse[]` |
+
+`ExamRequest`: `{ "title": "Midterm", "description": "...", "instructions": "...", "subjectId": 2, "questionIds": [10, 11], "passingMarks": 5, "startsAtUtc": "2026-12-16T04:30:00Z", "endsAtUtc": "2026-12-16T05:30:00Z", "durationMinutes": 45 }`. Total marks are calculated from selected questions, never trusted from the client. End must be later than start and passing marks must fit the calculated total.
+
+## Student attempt and answer flow
+
+| Method and path | Roles | Request | Response |
+|---|---|---|---|
+| `GET /student/exams` | Student | None | `StudentExamSummary[]` |
+| `POST /exams/{examId}/attempts/start` | Assigned Student | None | Existing active `StudentAttemptResponse` (200) or new one (201) |
+| `GET /attempts/{attemptId}` | Owning Student; authorized staff read-only | None | `StudentAttemptResponse` |
+| `PUT /attempts/{attemptId}/answers/{questionId}` | Owning Student | `{ "selectedOptionId": 44 }` or `null` to clear | `SavedAnswerResponse` |
+| `POST /attempts/{attemptId}/submit` | Owning Student | `{}` | `StudentResultResponse` |
+| `GET /attempts/{attemptId}/result` | Owning Student (published only); authorized staff | None | `StudentResultResponse` |
+
+`StudentAttemptResponse`: attempt ID, exam title/instructions, server UTC time, persisted deadline, status, ordered questions with question text/options `{ id, text }` only, and the student's saved option IDs. It must not include correct answer IDs or `isCorrect` flags. A retry after page refresh returns the same active attempt; finalized attempts cannot reopen.
+
+`SavedAnswerResponse`: `{ "questionId": 10, "selectedOptionId": 44, "savedAtUtc": "...Z" }`. The backend verifies the question belongs to the attempt's exam, the selected option belongs to that exact question, and server time is before the persisted deadline.
+
+## Results, monitoring and dashboards
+
+| Method and path | Roles | Request | Response |
+|---|---|---|---|
+| `GET /results` | Administrator (all); Examiner (owned exams); Student (own published only) | None | Role-scoped `ResultSummary[]` |
+| `POST /results/{resultId}/publish` | Administrator; owning Examiner | None | `ResultSummary` |
+| `GET /exams/{examId}/activity` | Administrator; owning Examiner | Optional student filter | `ActivityLogResponse[]` |
+| `POST /attempts/{attemptId}/activity` | Owning active Student; rate limited | `{ "eventType": "TabHidden", "warningShown": true }` | 201 `ActivityLogResponse` |
+| `GET /dashboards/admin` | Administrator | None | Database-backed `AdminDashboardResponse` |
+| `GET /dashboards/examiner` | Examiner | None | Owned-exam `ExaminerDashboardResponse` |
+| `GET /dashboards/student` | Student | None | Own assigned-exam/result `StudentDashboardResponse` |
+
+Activity `eventType` is one of `TabHidden`, `WindowBlurred`, `FullscreenExited`, `CopyAttempted`, `PasteAttempted`, or `ContextMenuOpened`. Server receipt time is authoritative. These events are review signals, not proof of misconduct.
+
+## Timing and concurrency guarantees
+
+- `TimeProvider` supplies server UTC time to all exam eligibility, answer, submission and background finalization services.
+- A persisted deadline is `min(EndsAtUtc, StartedAtUtc + DurationMinutes)` when duration exists; otherwise it is `EndsAtUtc`.
+- Manual submission and the background finalizer use the same transactional, idempotent service. The unique attempt/result constraints are the final duplicate-prevention layer.
+- The contract and DTO names here are the source for controller signatures, Swagger/OpenAPI, frontend service calls and Postman requests. Update this file when a contract changes.
