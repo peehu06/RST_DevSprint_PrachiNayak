@@ -4,13 +4,12 @@ ExamSphere is a role-based examination application built for the RST DevSprint. 
 
 ## Current verification status
 
-- ASP.NET Core build passed in the earlier implementation milestone; the xUnit run passed 34/34 tests. React production build passed again after the favicon fix; Oxlint passed in the earlier milestone.
-- PostgreSQL 17 is running locally. The `examsphere_app` role owns `examsphere_db`; EF migration `20261215063249_InitialCreate` applied successfully and the Development seeder created three role accounts, one subject, ten questions and one assigned exam.
-- `GET /api/health` returned 200 with PostgreSQL configured. Administrator, Examiner and Student each authenticated, and protected `/api/auth/me` returned the matching role.
-- Newman ran the main 27-request workflow against the PostgreSQL-backed API: 27 requests, 55 assertions, zero failures. The six-request edge-case collection also passed all 10 assertions, including duplicate-submit safety and pre-window rejection. A separate one-minute exam verified worker-driven automatic finalization.
-- Microsoft Edge browser testing signed in as all three roles and exercised the Student attempt, answer save, submission, Examiner result publication and Student result visibility. Screenshots are in `screenshots/`. The browser run found a missing favicon link; `frontend/index.html` now points to the existing SVG icon, and a follow-up browser check returned the icon with HTTP 200 and no failed resources.
-- A fresh Student browser session confirmed the results page displays the same three published results returned by the API, with zero page errors. The current view is captured in `screenshots/student-published-result.png`.
-- The separate PostgreSQL integration/concurrency/restart-recovery suite remains with the backend specialist. The official problem-statement release timestamp is unavailable, so the GitHub 24-hour creation rule cannot be conclusively verified.
+- Candidate branch `feature/backend-hardening` at `c7a5bc0` builds/publishes with zero errors. The existing unit suite passed **34/34**, and the PostgreSQL integration suite passed **12/12** against the isolated `examsphere_backend_hardening_test` database on PostgreSQL 19. Those tests did not connect to or reset the primary database.
+- The current frontend passed `npm run build` and `npm run lint`. The candidate API connected to the existing PostgreSQL 17 `examsphere_db`; `/api/health`, `/api/health/ready` and Swagger returned HTTP 200. Fresh Administrator, Examiner and Student logins all succeeded.
+- Fresh Newman reruns against the candidate API and PostgreSQL passed: **27/27 requests, 55/55 assertions**, plus **6/6 requests, 10/10 assertions** in the requirements edge-case collection. A first attempt hit the configured login rate limit; the clean rerun after the window cleared passed without failures.
+- PostgreSQL integration evidence covers concurrent starts, answer writes and submissions, manual/automatic finalization races, one-result uniqueness, deadline enforcement under row-lock contention, restart recovery, late-answer rejection, authorization isolation, deactivated-account JWT rejection, answer-key confidentiality, monitoring API persistence and readiness failure handling.
+- Microsoft Edge previously exercised all three roles and the main examination/result workflow; existing captures are in `screenshots/`. The final manual check for a browser-generated monitoring event is still awaiting user execution. A fresh published exam is prepared for that check; no in-app browser security restriction was bypassed.
+- `main` remains at stable fallback `88a1979`; the feature branch contains the two original specialist commits and has not been merged. The exact official problem-statement release timestamp remains unavailable, so the repository's 24-hour rule is unresolved.
 
 See [PROGRESS.md](PROGRESS.md) for the live work log, [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced evidence, and [JUDGE-PREPARATION.md](JUDGE-PREPARATION.md) for a code-level walkthrough and demo limitations.
 
@@ -42,7 +41,7 @@ The API uses `http://localhost:5080/api`. `POST /auth/login` is public; send the
 
 | Area | Main routes |
 |---|---|
-| Authentication | `GET /health`, `POST /auth/login`, `GET /auth/me` |
+| Health and authentication | `GET /health`, `GET /health/ready`, `POST /auth/login`, `GET /auth/me` |
 | Users | `GET/POST /users`, `GET/PUT /users/{id}`, `POST /users/{id}/activate`, `POST /users/{id}/deactivate` |
 | Subjects and questions | `GET/POST /subjects`, `GET/PUT/DELETE /subjects/{id}`, `GET/POST /questions`, `GET/PUT/DELETE /questions/{id}` |
 | Exams and assignments | `GET/POST /exams`, `GET/PUT /exams/{id}`, `PUT /exams/{id}/assignments`, `POST /exams/{id}/publish`, `POST /exams/{id}/unpublish` |
@@ -111,7 +110,7 @@ Prerequisites: .NET 10 SDK, Node/npm, and PostgreSQL. Keep credentials and signi
    npm run dev
    ```
 
-The frontend calls `http://localhost:5080/api` by default. Configure `VITE_API_BASE_URL` in ignored `frontend/.env.local` to change it. Swagger is at `/swagger`, and the liveness route is `/api/health`. The health response's `databaseConfigured` field reports configuration presence; it is not a database connectivity check.
+The frontend calls `http://localhost:5080/api` by default. Configure `VITE_API_BASE_URL` in ignored `frontend/.env.local` to change it. Swagger is at `/swagger`; `/api/health` reports process liveness/configuration, while `/api/health/ready` runs a real PostgreSQL `SELECT 1` and reports database readiness.
 
 ## Test and build
 

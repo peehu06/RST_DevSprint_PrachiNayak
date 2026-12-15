@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 4:24 PM IST
+**Updated:** 2026-12-15, 5:00 PM IST
 
 ## Scope and development mode
 
@@ -44,8 +44,19 @@
 - [x] Postman PDF edge cases: six requests and ten assertions passed, including repeat-submit safety, one-result persistence and pre-window rejection.
 - [x] Student result UI follow-up: fresh Edge login displayed the same three published results returned by `/api/results`; there were zero page errors and the Student screenshot was refreshed.
 - [x] Documentation review: API, run, PostgreSQL and Postman docs include the real setup/run evidence; all 113 local Markdown links resolve, all three Postman JSON files parse, and `git diff --check` passes.
-- [x] Secret/compliance scan: 141 tracked and non-ignored files plus 323 reachable Git objects had no high-confidence credential pattern. `.env.local` and `.local` are ignored, absent from Git history, and Postman password/token variables are empty.
-- [ ] Remaining evidence: exact official problem-statement release timestamp is still unavailable. The browser-generated monitoring event check is pending because a saved or managed ChatGPT in-app browser permission blocked the approved loopback origin; API-level monitoring persistence passed.
+- [x] Final secret scan: current worktree has no production credentials, JWTs, private keys, local environment files or database dumps tracked. The scanner found one synthetic test-fixture password in the earlier specialist commit history; the current integration fixture now generates a random per-process value. The historical commit is preserved and will not be rewritten. `.env.local` and `.local` remain ignored; Postman template password/token values are empty.
+- [ ] Remaining evidence: exact official problem-statement release timestamp is still unavailable. A manual Microsoft Edge browser-generated monitoring-event check is awaiting the participant; API-level monitoring persistence passed. The saved/managed ChatGPT in-app browser restriction remains respected.
+
+## Final integration candidate verification
+
+- `git fetch origin` confirmed clean `main` at `88a1979` and clean `feature/backend-hardening` at `c7a5bc0`, exactly two commits ahead and zero behind. The two specialist commits `bce2c08` and `c7a5bc0` are preserved. No merge, main push, reset or branch rewrite was performed.
+- Candidate API publish/build completed with zero errors. Existing xUnit suite: **34/34 passed**. Real PostgreSQL integration suite: **12/12 passed** on isolated PostgreSQL 19 database `examsphere_backend_hardening_test`; `examsphere_db` was not used by those destructive tests.
+- After removing the fixed integration-fixture test password, the integration project rebuilt with **0 errors and 32 non-blocking xUnit1051 cancellation-token analyzer warnings**; the full 12-test run still passed. Unit report confirms 34/34, zero failures/errors/skips.
+- Frontend `npm run build` and `npm run lint` both passed. On candidate API port 5081, PostgreSQL 17 readiness, liveness and Swagger returned HTTP 200; fresh Administrator, Examiner and Student authentication all succeeded.
+- Fresh Newman reruns against the candidate API and PostgreSQL passed: **27/27 requests, 55/55 assertions** and **6/6 requests, 10/10 assertions**, with zero request/assertion failures. An initial rerun reached the configured login rate limit; the subsequent clean run passed.
+- A new published exam, `Monitoring event verification 20261215-111810` (exam 12), was created through the candidate API and assigned to the seeded Student solely to support the requested manual Edge monitoring check. No database reset was performed.
+- Manual browser-generated event persistence is not yet verified. The participant has not completed the Edge check. The official problem-statement release timestamp also remains unresolved.
+- The final secret scan caveat is a non-production integration-test password in reachable specialist commit history. Removing that historical object would require rewriting a preserved commit; the current source no longer contains a fixed test password.
 
 ## Implemented source
 
@@ -87,7 +98,7 @@
 ## Current blockers / next work
 
 1. The exact official problem-statement release timestamp is unavailable. Public repository status, meaningful commit history and organizer write access are verified, but the 24-hour creation rule remains unresolved.
-2. The browser-only monitoring event check is pending a saved ChatGPT/Codex in-app browser local-network permission change. The backend API persistence path is verified separately.
+2. The manual Edge browser-generated monitoring-event check remains pending. The backend API persistence path is verified separately; the saved/managed ChatGPT in-app browser restriction is not bypassed.
 ## Workspace notes
 
 - Some empty, untracked directories remain nested under `backend` from an initial path mistake. They contain no files and are not in Git; shell policy rejected removing them.

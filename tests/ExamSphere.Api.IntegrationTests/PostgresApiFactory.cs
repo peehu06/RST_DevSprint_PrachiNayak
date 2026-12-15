@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using ExamSphere.Api.Data;
 using ExamSphere.Api.Models;
@@ -16,7 +17,7 @@ namespace ExamSphere.Api.IntegrationTests;
 internal sealed class PostgresApiFactory : WebApplicationFactory<Program>
 {
     public const string ExpectedDatabase = "examsphere_backend_hardening_test";
-    public const string TestPassword = "Test-only-Password-For-Hardening-123!";
+    public static readonly string TestPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
     private readonly bool runFinalizationWorker;
 
     public PostgresApiFactory(bool runFinalizationWorker = false)

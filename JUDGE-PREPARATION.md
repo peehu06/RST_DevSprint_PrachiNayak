@@ -1,17 +1,17 @@
 # ExamSphere Judge Preparation
 
-This guide describes the implementation and verification evidence in this repository as of 2026-12-15. It distinguishes source implementation, executed database/API workflows and still-pending reliability checks.
+This guide describes the implementation and verification evidence for the final integration candidate as of 2026-12-15. It distinguishes executed database/API workflows from the one manual Edge monitoring check and official release-time evidence that remain open.
 
 ## Status at a glance
 
 | Area | Current status | Evidence / limitation |
 |---|---|---|
-| React/Vite frontend | Production build passed after the favicon fix; Oxlint passed in the earlier milestone | Edge signed in as all three seeded roles and completed Student attempt, answer save, submission, Examiner publication and Student result visibility. Screenshots are saved under `screenshots/`. |
-| ASP.NET Core API | Implemented; backend build passed in the prior milestone | Controllers, services, DTOs, validation, JWT authorization, rate limits and ProblemDetails are present. Health returned 200 with PostgreSQL configured. |
-| PostgreSQL schema | `InitialCreate` applied to local `examsphere_db` | The existing migration and Development seeder ran successfully. The 27-request API workflow exercised persisted database writes. The separate backend specialist owns additional integration/concurrency tests. |
-| Automated tests | Prior xUnit run passed 34/34 | Those unit tests do not prove PostgreSQL concurrency, worker restart recovery or all protected-resource cases. The separate backend specialist's PostgreSQL suite is pending. |
-| Runtime smoke checks | Health returned 200; `/auth/me` returned the expected role for all three local accounts | EF migration, seed, Newman and browser requests confirmed database access. Repeated test logins received HTTP 429 with `Retry-After`; automation waited rather than bypassing the configured limit. |
-| Postman collections | Main and requirement edge cases executed | Primary Newman run: 27/27 requests and 55/55 assertions. Supplement: 6/6 requests and 10/10 assertions, including repeat submission and early-start rejection. |
+| React/Vite frontend | Current production build and Oxlint passed | Existing Edge screenshots show all three seeded roles and the exam/result workflow. |
+| ASP.NET Core API | Candidate build/publish completed with zero errors | Candidate `/api/health`, `/api/health/ready` and Swagger returned HTTP 200 against PostgreSQL 17. All three seeded roles authenticated successfully. |
+| PostgreSQL schema | `InitialCreate` applied to local `examsphere_db` | The existing migration and Development seeder ran successfully. Candidate Postman requests wrote to the real database; isolated integration tests used a separate PostgreSQL 19 test database. |
+| Automated tests | 34/34 unit tests and 12/12 PostgreSQL integration tests passed | The integration tests verify concurrency, lock contention, recovery, readiness and resource security. They do not target or reset `examsphere_db`. |
+| Runtime smoke checks | Liveness, database readiness, Swagger and three-role login passed | Candidate readiness executed PostgreSQL `SELECT 1`. An earlier Postman attempt hit the login rate limit; the clean rerun passed after the window cleared. |
+| Postman collections | Both current-candidate reruns passed | Main: 27/27 requests, 55/55 assertions. Requirements edges: 6/6 requests, 10/10 assertions. |
 | Demo seed/accounts | Opt-in Development seeder ran against PostgreSQL | Three accounts, one subject, ten questions and one exam were created. Password values stayed in ignored local configuration. |
 | Optional SignalR / AI monitoring | Not implemented | Not required for the current core milestone; no face recognition or recording exists. |
 
@@ -105,7 +105,7 @@ Staff need to see the answer key while students must never receive it. We use se
 
 ### Tests and current demo
 
-The prior xUnit run passed 34/34 unit tests. The real API/PostgreSQL run authenticated all three seeded roles and the 27-request collection created users, a subject, MCQs and a Student attempt while checking answer-key confidentiality. Administrator update/activation lifecycle coverage and PostgreSQL security/integration tests remain pending.
+The current candidate passed 34/34 unit tests and 12/12 isolated PostgreSQL integration tests. The candidate API authenticated all three seeded roles; integration cases verified deactivated-account JWT rejection, cross-student and cross-examiner isolation, non-owner activity denial and answer-key confidentiality. The complete Administrator update/activation lifecycle matrix is not covered by this evidence.
 
 **Judge demo:** sign in as Administrator and show the user list, then as Examiner show the owned question bank. In an authorized Student attempt, inspect the options: each response contains only `id`, `text` and `sortOrder`.
 
@@ -142,7 +142,7 @@ The total score could be manipulated if taken from the browser. The API calculat
 
 ### Tests and current demo
 
-Unit tests cover exam start eligibility boundaries and deadline calculation. Newman created a scheduled exam, assigned the Student, published it, started an attempt and verified the persisted deadline and server-calculated total marks. The six-request edge-case collection verified a published future exam cannot be started early (HTTP 409). A separate one-minute exam was finalized by the live worker and produced one `Automatic` result with zero marks for the unanswered question. PostgreSQL contention/race and restart-recovery checks remain pending.
+Unit tests cover exam start eligibility boundaries and deadline calculation. Newman created a scheduled exam, assigned the Student, published it, started an attempt and verified the persisted deadline and server-calculated total marks. The six-request edge-case collection verified a published future exam cannot be started early (HTTP 409). A separate one-minute exam was finalized by the live worker and produced one `Automatic` result with zero marks for the unanswered question. The PostgreSQL integration suite also passed concurrent start/answer/submission, finalizer race, row-lock deadline and restart-recovery scenarios.
 
 **Judge demo:** create a subject and questions, create a draft with a future start/end, assign a Student ID, publish, then log in as that assigned Student. Attempt to assign a non-Student or publish an exam with no active assignments to show server rejection. Requires a migrated/configured database.
 
@@ -181,11 +181,11 @@ Only assigned Students can start. A Student can read/update only their own attem
 
 Answer-save, manual-submit and timer-worker requests can arrive at the same time. The service wraps them in a transaction and locks the same attempt row so one operation observes the state committed by the previous one. Unique constraints provide a final duplicate-prevention layer. A unique violation during simultaneous start is caught and the existing attempt is reloaded. Persisting the deadline means refresh/reconnect does not restart the timer.
 
-The test/build commands initially overlapped and the test compiler could not write the API DLL while the build was using it. I reran them sequentially; the isolated test run passed. No claim of real PostgreSQL concurrency testing is made.
+The first build and test commands overlapped, so I reran them sequentially. Final candidate verification used a separate PostgreSQL 19 test database for real database concurrency and recovery checks; see the current evidence below.
 
 ### Tests and current demo
 
-The prior 34/34 xUnit run covers default/capped deadline calculation, exact/after-deadline rules, eligibility, MCQ scoring, cross-question option rejection and answer-key-safe DTO shape. Newman verified PostgreSQL-backed manual submission, answer persistence, zero for an unanswered question, result calculation, publication and Student visibility. Edge verified answer saving, later resume from persisted state, submission and publication. A fresh Student browser session displayed all three API-returned results with zero page errors. Background recovery/restart and concurrent writer tests are not yet verified here; the separate backend specialist owns that suite.
+The final candidate run passed the existing **34/34 xUnit tests** and **12/12 real PostgreSQL integration tests** on the isolated `examsphere_backend_hardening_test` database. The integration suite verified concurrent start/answer/submission behavior, manual/automatic finalization races, duplicate-result prevention, deadline enforcement during row-lock contention, restart recovery, late-answer rejection, resource authorization, inactive-account JWT rejection, answer-key confidentiality and readiness behavior. The candidate API build completed with zero errors, and the frontend build and lint passed. Newman passed 27/27 requests with 55/55 assertions plus six edge-case requests with 10/10 assertions. The existing Edge run verified the main exam and result workflow; a fresh manual Edge-generated monitoring event is still awaiting confirmation and direct PostgreSQL verification.
 
 **Judge demo:** as the assigned Student, start or resume the exam, show the persisted selected option and timer, submit, then sign in as the Examiner to publish the result. The exact-deadline and background restart paths are implemented but require separate tests; do not claim they were demonstrated in this browser run.
 
@@ -339,7 +339,7 @@ The top-level README now reflects the actual implementation and evidence rather 
 - [`docs/ER-DIAGRAM.md`](docs/ER-DIAGRAM.md): entity relationships and model constraints.
 - [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md): local DB, migration and opt-in demo seed instructions.
 
-This documentation milestone does not change API/database behavior. The migration, seed and main API workflow are now verified against local PostgreSQL. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The 34/34 xUnit and frontend build/lint results are from the earlier implementation milestone; the separate backend specialist's additional PostgreSQL integration tests are pending.
+This documentation milestone does not change API/database behavior. The migration, seed and main API workflow are verified against local PostgreSQL. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The final candidate passed 34/34 xUnit tests, 12/12 isolated PostgreSQL integration tests, frontend build/lint and both Postman collections.
 
 ## Milestone 9 — Browser login-page render before database setup
 
@@ -530,9 +530,9 @@ if (!response.ok) throw new Error(payload?.detail || payload?.title || `Request 
 2. **How do you prevent a second result?** — “Finalization is transactional and idempotent, and PostgreSQL has a unique result-per-attempt index.”
 3. **What is returned for an unanswered question?** — “It receives zero marks and increments the unanswered count.”
 4. **Can an Examiner read another Examiner’s result or activity log?** — “No. The service filters both by the examination’s subject owner.”
-5. **Does `health: ok` mean PostgreSQL is working?** — “No. Health reports whether the connection string is configured. We separately verified access by applying the migration, seeding data and running Newman against PostgreSQL.”
-6. **Which tests prove database row-lock behavior?** — “Newman proves the sequential API workflow. The separate backend specialist owns the PostgreSQL integration and concurrency suite, so I will not claim row-lock contention passed until those results are recorded.”
-7. **What if the finalization worker was down at the deadline?** — “The code scans overdue attempts at startup, and late answer/read/submit paths can finalize on demand. The actual process-restart recovery scenario still needs PostgreSQL verification.”
+5. **Does `health: ok` mean PostgreSQL is working?** — “No. `/api/health` reports connection-string configuration. `/api/health/ready` runs PostgreSQL `SELECT 1`; both returned HTTP 200 during candidate verification.”
+6. **Which tests prove database row-lock behavior?** — “The isolated PostgreSQL suite ran 12 tests. It verified concurrent starts and answers, duplicate submissions, finalizer races, and a deadline crossing while a request waited for the attempt row lock.”
+7. **What if the finalization worker was down at the deadline?** — “The restart-recovery integration test stopped the API with an overdue active attempt, restarted it, and verified the worker finalized it in PostgreSQL.”
 
 ## Live judge walkthrough
 
@@ -541,13 +541,13 @@ PostgreSQL, the migration and Development seed are ready. Start the API at port 
 1. Sign in as Administrator and show the database-backed dashboard and user list.
 2. Sign in as Examiner and show the owned Mathematics subject, question bank and published exam. Open Results to show the published result.
 3. Sign in as Student and show the assigned exam's submitted state and the published result in My results.
-4. Use [`screenshots/student-answer-saved.png`](screenshots/student-answer-saved.png) to show the active timer, persisted answer count and answer-safe options. The current seeded attempt is already submitted, so do not claim it can be reopened.
+4. Use [`screenshots/student-answer-saved.png`](screenshots/student-answer-saved.png) to show the active timer, persisted answer count and answer-safe options. The seeded Student's original attempt is already submitted; a fresh local exam was created for the pending browser-monitoring check.
 5. In Swagger or Postman, demonstrate an anonymous 401 or role-denied 403. The main Newman workflow already records these checks.
 
 ## Pending work and statements to avoid
 
-- The main Postman workflow and six-request edge-case collection are verified. Do not claim automatic-finalization restart recovery, PostgreSQL contention/concurrency or browser-generated monitoring-event persistence has passed.
-- The favicon 404 was fixed and a follow-up browser resource check passed. Fresh Student UI verification showed all three API-returned published results with zero page errors; restart/concurrency tests remain pending with the separate backend specialist.
+- The final candidate Postman run passed 27/27 requests and 55/55 assertions; the six-request edge-case collection passed 10/10 assertions. PostgreSQL concurrency, deadline-lock contention and restart recovery passed in the 12-test isolated integration suite. Do not claim the final browser-generated monitoring event passed until the Edge row and matching PostgreSQL record are confirmed.
+- The favicon 404 was fixed and a follow-up browser resource check passed. Fresh Student UI verification showed all three API-returned published results with zero page errors.
 - The exact official problem release timestamp is still unverified; see `PROGRESS.md` before claiming the repository met the 24-hour creation window.
 - Do not say optional SignalR or AI monitoring exists; it does not.
 - Do not describe browser monitoring as tamper-proof or proof of cheating.

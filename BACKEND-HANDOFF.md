@@ -12,6 +12,7 @@
 - Changed the examination start query to EF Core `AsSplitQuery` after the real PostgreSQL run surfaced EF's multiple-collection join warning. This asks EF to load the nested question/option collections with separate queries instead of creating one large joined result.
 - Reviewed the existing attempt/answer/result indexes and constraints. The overdue scan already has a `(Status, DeadlineAtUtc)` index, and unique keys already prevent duplicate attempts, answers and results. No extra index or constraint was justified, so no migration was added.
 - Added an isolated PostgreSQL integration project. It enforces the database name `examsphere_backend_hardening_test` before migrations or table resets. No integration test connected to, reset or dropped `examsphere_db`.
+- Integration-test user passwords are generated randomly when the test process starts, rather than stored as a fixed source constant.
 - Updated API route documentation, progress evidence and this handoff. No migration or database schema change was needed.
 
 ## Defects and review findings
@@ -24,12 +25,16 @@
 
 - Existing unit suite: **34/34 passed**.
 - PostgreSQL integration suite: **12/12 passed** against a separate PostgreSQL 19 cluster and `examsphere_backend_hardening_test` database.
+- The final integration test project build completed with **0 errors** and **32 non-blocking xUnit1051 cancellation-token analyzer warnings**. The application API build/publish completed with **0 errors**.
 - API build/publish: **0 errors**. No migration was added or changed.
 - Readiness: actual PostgreSQL query returned `200`; a connection to an unavailable port returned `503`. The existing liveness route still returned `200` with its original fields.
+- Final candidate smoke run against PostgreSQL 17 `examsphere_db` (no reset, seeding disabled): liveness `200`, readiness `200`, Swagger JSON `200`, and Administrator/Examiner/Student logins all succeeded. Frontend build and lint passed.
+- Final Newman rerun against the candidate API: main collection **27/27 requests, 55/55 assertions**; requirements edge cases **6/6 requests, 10/10 assertions**; zero failures in either final run. A first rerun hit the configured login rate limit; the clean rerun passed after the limit window cleared.
+- The final secret scan found no production credentials, JWTs, private keys, local environment files or database dumps in the current worktree. It identified one synthetic integration-test password in the earlier specialist commit history. The current source generates test passwords at runtime; removing the historical value would require rewriting a preserved commit, which this assignment forbids.
 - Concurrency: 12 simultaneous starts created one attempt; concurrent answer writes kept one answer row; 10 simultaneous submissions created one result; manual submission racing the overdue finalizer persisted one result.
 - Deadline and recovery: an answer blocked on the attempt row until after its deadline returned `409`, saved no answer and caused one automatic result. An overdue attempt remained active while the API was stopped and was automatically finalized after the API restarted.
 - Security: cross-student attempt reads, cross-examiner attempt reads and non-owner activity reads were denied; a previously issued JWT was rejected after account deactivation; the student attempt response contained no correct-answer fields.
-- Monitoring: an API activity request was persisted in PostgreSQL with the server receipt time. A trusted browser-generated event was not verified because the ChatGPT in-app browser's saved or managed local-network permission blocked the approved loopback origin, even after the user authorized the exact test. No alternate browser or automation path was used.
+- Monitoring: API-level activity persistence and server receipt time passed in integration tests and Newman. A final manual Microsoft Edge browser-generated event check is awaiting participant execution; a fresh published exam was prepared. The saved/managed ChatGPT in-app browser restriction was not bypassed.
 
 ## Changed files
 
@@ -37,7 +42,9 @@
 - `backend/Services/ExamAttemptService.cs`
 - `tests/ExamSphere.Api.IntegrationTests/`
 - `API-CONTRACTS.md`
+- `README.md`
 - `docs/API-DOCUMENTATION.md`
+- `JUDGE-PREPARATION.md`
 - `PROGRESS.md`
 - `REQUIREMENTS-CHECKLIST.md`
 - `BACKEND-HANDOFF.md`
@@ -71,7 +78,7 @@ The test factory refuses a connection whose database name is not the dedicated t
 
 - Stable baseline: `88a1979` on `main`.
 - Hardening implementation: `bce2c08` (`feat: harden PostgreSQL examination operations`).
-- This handoff and progress closeout are committed in the following documentation commit on `feature/backend-hardening`.
-- The feature branch is pushed to `origin`; no merge or push to `main` was made.
-- Remaining verification: browser-generated monitoring-event persistence is blocked by the saved ChatGPT/Codex in-app browser permission for local-network access. The competition document's exact public release timestamp also remains unverified from Agent 1's existing submission evidence.
+- Specialist handoff commit: `c7a5bc0` (`docs: finalize backend hardening handoff`). The two original specialist commits remain intact on the candidate branch.
+- At the start of final integration, `origin/main` was `88a1979`; `origin/feature/backend-hardening` was `c7a5bc0`, two commits ahead and zero behind. The final docs changes are being prepared on the feature branch for review. No merge or push to `main` was made.
+- Remaining verification: participant execution and direct PostgreSQL confirmation of the fresh manual Edge event, plus the official problem-statement release timestamp needed to compare the 24-hour rule.
 - SignalR, heartbeat presence and administrative audit trail were not added; they remain optional work outside this hardening scope.
