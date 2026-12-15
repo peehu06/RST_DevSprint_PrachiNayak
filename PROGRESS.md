@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 1:16 PM IST
+**Updated:** 2026-12-15, 1:18 PM IST
 
 ## Scope and development mode
 
@@ -15,7 +15,7 @@
 - Official problem statement p. 1 says the development period is 8 hours, giving 10:00 AM–6:00 PM IST. The final hour, 5:00–6:00 PM, remains reserved for testing, compliance and submission preparation.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the statement release time. Exact release timestamp remains unverified. Ask the organizer/coordinator and compare the official time with repository `created_at`.
 - Collaborator listing showed only `peehu06`; `ricrbhopal` was not invited at last check. Manual step: repository Settings > Collaborators and teams > Add people > search `ricrbhopal` > send invitation. Verify in the collaborator list; do not mark complete before confirmation.
-- Eight commits are currently pushed to `main`, including five substantive implementation/scaffold commits. The current monitoring/dashboard/frontend milestone is not yet committed.
+- Nine commits are currently pushed to `main`, including six substantive implementation/scaffold commits. The latest milestone commit is `2d21b1a`.
 
 ## Environment and database
 
@@ -34,8 +34,8 @@
 - [x] `89eef53` — record examination management milestone.
 - [x] `60e9a8f` — timed attempts, answer saving, finalization and results.
 - [x] `e0a018b` — record attempt finalization milestone.
-- [ ] Current uncommitted milestone: activity monitoring, role dashboards, frontend role workflows/results, and judge guide.
-- [ ] Postman milestone: 27-request workflow collection and local environment have been authored and JSON-parsed; execution is pending PostgreSQL credentials/migration.
+- [x] `2d21b1a` — monitoring/activity, role dashboards, complete role-based frontend, judge guide, and Postman workflow artifact.
+- [ ] Postman execution: the 27-request workflow collection and local environment are authored and JSON-parsed; execution is pending PostgreSQL credentials/migration.
 - [ ] Next P0: PostgreSQL integration verification, idempotent demo data, required screenshots and remaining delivery docs.
 
 ## Implemented source
