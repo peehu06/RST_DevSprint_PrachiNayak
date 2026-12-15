@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 1:18 PM IST
+**Updated:** 2026-12-15, 1:24 PM IST
 
 ## Scope and development mode
 
@@ -15,26 +15,23 @@
 - Official problem statement p. 1 says the development period is 8 hours, giving 10:00 AM–6:00 PM IST. The final hour, 5:00–6:00 PM, remains reserved for testing, compliance and submission preparation.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the statement release time. Exact release timestamp remains unverified. Ask the organizer/coordinator and compare the official time with repository `created_at`.
 - Collaborator listing showed only `peehu06`; `ricrbhopal` was not invited at last check. Manual step: repository Settings > Collaborators and teams > Add people > search `ricrbhopal` > send invitation. Verify in the collaborator list; do not mark complete before confirmation.
-- Nine commits are currently pushed to `main`, including six substantive implementation/scaffold commits. The latest milestone commit is `2d21b1a`.
+- Five substantive scaffold/feature commits are pushed to `main`; progress-documentation commits are also pushed. Latest implementation commit: `2d21b1a` (see `git log` for complete history).
 
 ## Environment and database
 
 - Installed: .NET SDK 10.0.100/runtime 10.0.x, Node 26.13.1, npm 11.20.0, Git 2.55.0, GitHub CLI 2.106.1, PostgreSQL client 19.
 - PostgreSQL 17 and 19 services run and `localhost:5432` accepts connections, but passwordless login probes failed. No database was created and the migration was not applied.
 - `backend/.env.local` is gitignored and loaded by the API and EF design-time factory. A local PostgreSQL login is still needed to create `examsphere_db`, apply migrations, seed demo records, and run PostgreSQL-backed tests.
-- No default demo accounts or demo seed data exist yet. Do not tell judges that database workflows are ready for a live demo until credentials, migration and seed/test data have been configured.
+- Opt-in Development seeder source now creates three role accounts, one subject, ten MCQs and a daily exam; it has not run, so no seeded records exist. Do not tell judges database workflows are live until credentials, migration and seed/test data have been configured.
 
-## Pushed Git history
+## Pushed implementation history
 
-- [x] `0606ecd` — requirements and project scope.
 - [x] `fe1ae45` — API/frontend scaffold and startup docs.
 - [x] `51d22fb` — relational model/migration, contracts/notices, JWT auth, user/subject/question APIs, and first focused tests.
-- [x] `f74c1c0` — record secure API milestone.
 - [x] `8622b43` — examination management, assignments, eligibility and deadline calculation.
-- [x] `89eef53` — record examination management milestone.
 - [x] `60e9a8f` — timed attempts, answer saving, finalization and results.
-- [x] `e0a018b` — record attempt finalization milestone.
 - [x] `2d21b1a` — monitoring/activity, role dashboards, complete role-based frontend, judge guide, and Postman workflow artifact.
+- Scope and progress documentation checkpoints are also pushed; use `git log` for the full history.
 - [ ] Postman execution: the 27-request workflow collection and local environment are authored and JSON-parsed; execution is pending PostgreSQL credentials/migration.
 - [ ] Next P0: PostgreSQL integration verification, idempotent demo data, required screenshots and remaining delivery docs.
 
@@ -54,11 +51,12 @@
 - `JUDGE-PREPARATION.md` explains the actual code, paths/methods, API/database flow, security, test evidence, limitations, Hinglish snippets and demo plan. Keep it updated with each milestone.
 - `postman/ExamSphere.postman_collection.json`, `ExamSphere.postman_environment.json` and `postman/README.md` define a 27-request role workflow and negative cases. JSON parses successfully; Postman execution has not occurred.
 - `backend/Program.cs` configures centralized ProblemDetails, Swagger Bearer support, restricted CORS, login rate limit (5/minute/IP), monitoring rate limit (60/minute/user+attempt), `TimeProvider`, and workspace-local Data Protection keys. The Development signing key generated when unset is random per process; production requires a configured key of at least 32 characters.
+- `DemoDataSeeder` is opt-in and Development-only. It hashes locally configured passwords and creates 3 users, 1 subject, 10 four-option questions and one daily exam/assignment; it does not reset existing passwords. `.env.local` double-underscore keys are normalized for the .NET configuration provider.
 
 ## Actual verification results
 
-- `dotnet build backend/ExamSphere.Api.csproj --no-restore`: passed, 0 warnings and 0 errors.
-- `dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj`: passed, 30/30 xUnit v3 tests. A first simultaneous build/test run hit an output DLL file lock; rerunning the tests after the build completed passed.
+- `dotnet build backend/ExamSphere.Api.csproj --no-restore`: passed, 0 warnings and 0 errors after demo-seed/config changes.
+- `dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj`: passed, 34/34 xUnit v3 tests, including seed definition and dotenv key mapping. A first simultaneous build/test run hit an output DLL file lock; rerunning the tests after the build completed passed.
 - `npm run build` in `frontend/`: passed with Vite 8.4.3; 2,238 modules transformed in the latest run.
 - `npm run lint` in `frontend/`: passed with no warnings.
 - API runtime smoke in Development: `/api/health` returned 200 with `databaseConfigured=false`; `/swagger/v1/swagger.json` returned 200 and includes monitoring/dashboard routes. Anonymous `GET /api/dashboards/admin` and `POST /api/attempts/1/activity` returned 401 with `application/problem+json`.
@@ -69,10 +67,9 @@
 
 ## Current blockers / next work
 
-1. Obtain a local PostgreSQL username/password or configure a local secret without exposing it; create the configured DB, apply the migration and run critical PostgreSQL integration checks.
+1. Obtain a local PostgreSQL username/password or configure a local secret without exposing it; create the configured DB, apply migrations, run the seed, and run critical PostgreSQL integration checks.
 2. Run the authored Postman collection only after demo data exists; record actual outcomes.
-3. Add idempotent development demo seed/accounts and enough sample content for a complete role workflow, if allowed by the official rules.
-4. Capture required screenshots and complete remaining README/setup/architecture/delivery documentation.
+3. Verify the opt-in seeder against PostgreSQL; then capture required screenshots and complete remaining README/setup/architecture/delivery documentation.
 5. Manually verify official release timestamp and `ricrbhopal` collaborator invitation.
 6. Keep the final competition hour protected for tests, compliance audit and submission.
 

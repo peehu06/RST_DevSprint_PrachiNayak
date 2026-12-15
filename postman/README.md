@@ -4,7 +4,7 @@ The collection builds a disposable local workflow: Administrator login → creat
 
 ## Import and run
 
-1. Start PostgreSQL and configure the API's local connection string and JWT signing key using ignored `backend/.env.local` or .NET user secrets/environment variables. Apply the EF migration and create an active Administrator account first.
+1. Start PostgreSQL and configure the API's local connection string and JWT signing key using ignored `backend/.env.local` or .NET user secrets/environment variables. Apply the EF migration. Create an active Administrator account manually or use the Development-only seed process in `docs/HOW-TO-RUN.md`.
 2. Start the API on `http://localhost:5080`.
 3. Import `ExamSphere.postman_collection.json` and `ExamSphere.postman_environment.json` into Postman; select the **ExamSphere local** environment.
 4. Set `adminEmail` and `adminPassword` in that local environment. Do not put real credentials or tokens in the checked-in collection/environment files.

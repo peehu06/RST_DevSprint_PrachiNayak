@@ -73,6 +73,7 @@ builder.Services.AddScoped<IExamAttemptService, ExamAttemptService>();
 builder.Services.AddScoped<IResultService, ResultService>();
 builder.Services.AddScoped<IMonitoringService, MonitoringService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddHostedService<AttemptFinalizationWorker>();
 
 var signingKey = builder.Configuration["Jwt:SigningKey"];
@@ -213,6 +214,17 @@ builder.Services.AddDataProtection()
     .SetApplicationName("ExamSphere");
 
 var app = builder.Build();
+
+if (builder.Configuration.GetValue<bool>("Seed:Enabled"))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Seed:Enabled can only be used in the Development environment.");
+    }
+
+    await using var seedScope = app.Services.CreateAsyncScope();
+    await seedScope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync();
+}
 
 app.UseExceptionHandler();
 app.UseCors("Frontend");

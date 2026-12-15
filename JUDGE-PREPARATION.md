@@ -9,10 +9,10 @@ This guide describes the code currently in this repository as of 2026-12-15. It 
 | React/Vite frontend | Implemented and production bundle builds | Login and role screens are wired to API routes. No browser-driven end-to-end test has run. |
 | ASP.NET Core API | Implemented; build passes | Controllers, services, DTOs, validation, JWT authorization, rate limits and ProblemDetails are present. |
 | PostgreSQL schema | Initial EF Core migration generated | Local database credentials are unavailable; migration has not been applied. CRUD, transactions, locks, constraints and restart recovery have not been exercised against a live database. |
-| Automated tests | 30/30 xUnit unit tests pass | These test rules and access helpers, not PostgreSQL concurrency or full HTTP flows. |
+| Automated tests | 34/34 xUnit unit tests pass | These test rules, seed definitions and config key mapping, not PostgreSQL concurrency or full HTTP flows. |
 | Runtime smoke checks | Health and Swagger return 200; new protected endpoints return 401 ProblemDetails without a token | Health reports `databaseConfigured: false`; it does not prove database connectivity. |
 | Postman collection | Authored: 27 ordered requests and assertions; both JSON files parse | Not executed because PostgreSQL is unavailable; its assertions are not test evidence yet. |
-| Demo seed/accounts, screenshots | Pending | No default users/data or screenshots are in the current repo. |
+| Demo seed/accounts | Opt-in Development seeder is implemented | Not run: local PostgreSQL is unavailable, so there are no seeded records yet. Screenshots remain pending. |
 | Optional SignalR / AI monitoring | Not implemented | Not required for the current core milestone; no face recognition or recording exists. |
 
 ## System in one picture
@@ -103,7 +103,7 @@ Staff need to see the answer key while students must never receive it. We use se
 
 ### Tests and current demo
 
-`dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj` passed 30/30 unit tests. These include password-hash verification, four-option/single-correct MCQ rules, role/ownership helper rules, and the answer-key DTO shape. PostgreSQL login/CRUD and a real student HTTP payload scan are pending.
+`dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj` passed 34/34 unit tests. These include password-hash verification, four-option/single-correct MCQ rules, role/ownership helper rules, deadline/evaluation boundaries, and answer-key DTO shape. PostgreSQL login/CRUD and a real student HTTP payload scan are pending.
 
 **Judge demo:** with a configured database and admin account, sign in as Administrator, create an Examiner and Student, then create a subject and four-option question. Sign in as the Examiner and try the other Examiner's subject; the service should deny access. Sign in as a Student and inspect an attempt response: option objects contain only `id`, `text`, `sortOrder`.
 
@@ -183,7 +183,7 @@ The test/build commands initially overlapped and the test compiler could not wri
 
 ### Tests and current demo
 
-30/30 xUnit tests pass. Current cases cover scheduled-end/default deadline, shorter/capped duration, non-positive duration, exact/after-deadline rejection, start eligibility, correct/incorrect/unanswered scoring, pass threshold, cross-question option rejection, and safe student option DTO shape. The real worker restart path, transaction contention, and persistence are pending PostgreSQL.
+34/34 xUnit tests pass. Current cases cover scheduled-end/default deadline, shorter/capped duration, non-positive duration, exact/after-deadline rejection, start eligibility, correct/incorrect/unanswered scoring, pass threshold, cross-question option rejection, safe student option DTO shape, valid ten-question seed definitions, and configuration key mapping. The real worker restart path, transaction contention, and persistence are pending PostgreSQL.
 
 **Judge demo:** as an assigned Student, start an exam, answer a question, refresh and resume to show persisted state, submit, then sign in as staff and publish the result. For the deadline path, set a short duration and show that an answer request at the deadline receives 409 after automatic finalization. These live demonstrations require PostgreSQL and seeded accounts, neither is configured yet.
 
@@ -224,7 +224,7 @@ Browser signals are client-generated and can be blocked or spoofed, so they are 
 
 ### Tests and current demo
 
-`npm run build` passed with Vite 8.4.3; `npm run lint` passed with no warnings. Runtime smoke checks returned 200 for health and Swagger; anonymous requests to `/api/dashboards/admin` and `POST /api/attempts/1/activity` returned 401 with `application/problem+json`. Swagger contains the new dashboard and monitoring routes. Backend build passed and the 30 xUnit tests passed. PostgreSQL-backed dashboard data and activity inserts are not verified.
+`npm run build` passed with Vite 8.4.3; `npm run lint` passed with no warnings. Runtime smoke checks returned 200 for health and Swagger; anonymous requests to `/api/dashboards/admin` and `POST /api/attempts/1/activity` returned 401 with `application/problem+json`. Swagger contains the new dashboard and monitoring routes. Backend build passed and the current 34 xUnit tests passed. PostgreSQL-backed dashboard data and activity inserts are not verified.
 
 **Judge demo:** after database setup, sign in by role and show that each dashboard exposes its own counts. As a Student, open an attempt and switch tabs or use copy/context menu; show the visible notice. As authorized staff, open the exam Activity view. Explain that it is review-only. Publish a result and show that it then appears to the Student.
 
@@ -253,6 +253,44 @@ Postman has no useful happy-path response without a migrated database and Admini
 **Likely question:** “Have these Postman tests passed?”
 
 **Short English answer:** “The 27-request collection is authored and JSON-validated, but it has not run; PostgreSQL credentials and an initialized database are still required.”
+
+## Milestone 7 — Safe opt-in Development demo seeding
+
+### What, how and why
+
+An opt-in Development seeder now creates missing demo Administrator, Examiner and Student accounts, an Examiner-owned Mathematics subject, ten valid four-option MCQs, and one published 30-minute exam assigned to the demo Student. `Seed:Enabled` defaults to false. Each account gets the password configured in local secret settings, hashed with the existing ASP.NET Core `PasswordHasher<User>`. The seeder checks existing role/status rather than resetting passwords or reactivating accounts. It is idempotent for the stable users, subject, questions and current-UTC-day exam.
+
+After it creates the exam draft and assignment in one transaction, it calls the normal `IExamService.PublishAsync` path so publication rules still run. The database migration must already be applied. The seeder is invoked during application startup only when enabled, and startup rejects the flag outside Development.
+
+### Files, methods and frontend/backend/database flow
+
+- [`backend/Program.cs`](backend/Program.cs): registers `DemoDataSeeder` and invokes it only when `Seed:Enabled` is true in Development.
+- [`backend/Data/DemoDataSeeder.cs`](backend/Data/DemoDataSeeder.cs), `SeedAsync`, `GetOrCreateUserAsync`, `ReadEmail`: validates local settings, opens an EF transaction, gets/creates records and publishes through `IExamService`.
+- [`backend/Services/DemoSeedData.cs`](backend/Services/DemoSeedData.cs): ten deterministic question/option definitions.
+- [`backend/Data/LocalEnvironmentConfiguration.cs`](backend/Data/LocalEnvironmentConfiguration.cs), `NormalizeKey`: maps dotenv keys like `ConnectionStrings__DefaultConnection` to `.NET` configuration paths like `ConnectionStrings:DefaultConnection`.
+- [`backend/Data/ApplicationDbContextFactory.cs`](backend/Data/ApplicationDbContextFactory.cs): reads the normalized local connection string for EF tooling.
+- [`backend/.env.example`](backend/.env.example) and [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md): placeholders and local setup steps; the actual `.env.local` remains ignored.
+- [`tests/ExamSphere.Api.Tests/DemoSeedDataTests.cs`](tests/ExamSphere.Api.Tests/DemoSeedDataTests.cs) and `LocalEnvironmentConfigurationTests.cs`: definition/key-mapping unit tests.
+
+On startup, `Program` resolves the scoped seeder; the seeder uses EF Core/Npgsql to write user, subject, question, exam and assignment rows in PostgreSQL. It then delegates publication to the existing exam service. The React app and Postman collection use those seeded accounts through the regular login endpoint; the seeder itself does not bypass HTTP authorization for later operations.
+
+### Security and validation
+
+Seeding is disabled unless an explicit local flag is set and is rejected outside Development. It requires three distinct valid emails and a local password with at least 12 characters. Passwords and JWTs are never logged. Existing accounts must already be active and have the expected role; their password and role are not changed. A disabled subject, archived/invalid seeded question, or missing assignment on an existing published demo exam causes a clear setup failure instead of silently rewriting exam data.
+
+### Technical challenge and test evidence
+
+The existing `.env.local` parser initially preserved double underscores, which would not be interpreted as nested keys by the in-memory configuration provider. `NormalizeKey` now converts `__` to `:`; the design-time EF factory uses the normalized connection-string key too. The backend build passes with 0 warnings/errors and the test suite passes 34/34, including tests for ten valid four-option seed questions and configuration key mapping.
+
+The seeder has **not** run against PostgreSQL because this workspace still has no working local DB credentials and no applied migration. Therefore no demo account, subject, question or exam record has been created in a live database yet.
+
+### Live demo steps and judge question
+
+After a local database is available: copy `backend/.env.example` to ignored `backend/.env.local`; enter distinct demo emails and a strong password; set `Seed__Enabled=true`; apply the EF migration; start the API in Development; then log in with each configured email and the local demo password. Confirm the logs say only that demo data is ready, not print credentials. Disable seeding after initial setup.
+
+**Likely question:** “Are the demo users/passwords hard-coded, and has this seed been run?”
+
+**Short English answer:** “No credentials are hard-coded. An opt-in Development seeder reads local settings and hashes the password; its unit-tested source is ready, but it has not run because PostgreSQL is not configured.”
 
 ## Important snippets from the actual code
 
@@ -400,7 +438,7 @@ if (!response.ok) throw new Error(payload?.detail || payload?.title || `Request 
 
 ## Current demo prerequisites and honest live walkthrough
 
-The source currently has no configured local database, no applied migration, and no seeded demo accounts. Before promising a complete live workflow, configure PostgreSQL locally without committing credentials, apply the migration, create demo users/data, then run the browser/API flow and record the real result in `PROGRESS.md`.
+The source currently has no configured local database, no applied migration, and no seeded records. Before promising a complete live workflow, configure PostgreSQL locally without committing credentials, apply the migration, enable the Development-only seeder with local values, then run the browser/API flow and record the real result in `PROGRESS.md`.
 
 Once those prerequisites are met, a good walkthrough is:
 
@@ -414,7 +452,7 @@ Once those prerequisites are met, a good walkthrough is:
 ## Pending work and statements to avoid
 
 - Do not say PostgreSQL migration, CRUD, locking, concurrency, or worker restart recovery has been integration-tested.
-- Do not say Postman tests, demo seed/accounts, or browser end-to-end tests are complete yet.
+- Do not say Postman tests, live demo seed/account creation, or browser end-to-end tests are complete yet. The seeder source is implemented, but has not run against PostgreSQL.
 - Do not say optional SignalR or AI monitoring exists; it does not.
 - Do not describe browser monitoring as tamper-proof or proof of cheating.
 - Competition checks still need manual confirmation: exact PDF release time versus repository creation, and whether `ricrbhopal` has accepted/received collaborator access. See `PROGRESS.md`.

@@ -18,7 +18,7 @@ public static class LocalEnvironmentConfiguration
             var separator = trimmed.IndexOf('=');
             if (separator <= 0) continue;
 
-            var key = trimmed[..separator].Trim();
+            var key = NormalizeKey(trimmed[..separator].Trim());
             var value = trimmed[(separator + 1)..].Trim();
             if (value.Length >= 2 && value[0] == '"' && value[^1] == '"')
             {
@@ -30,6 +30,8 @@ public static class LocalEnvironmentConfiguration
 
         return values;
     }
+
+    public static string NormalizeKey(string key) => key.Replace("__", ConfigurationPath.KeyDelimiter, StringComparison.Ordinal);
 
     public static void Load(ConfigurationManager configuration, string contentRoot)
     {
