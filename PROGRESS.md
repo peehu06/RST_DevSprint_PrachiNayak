@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 1:26 PM IST
+**Updated:** 2026-12-15, 1:30 PM IST
 
 ## Scope and development mode
 
@@ -50,6 +50,7 @@
 - Admin/Examiner/Student dashboard services query database counts within role scope; no placeholder metrics are returned.
 - React frontend now includes session login, role-specific navigation, admin users, staff subjects/questions, exam creation/assignment/publication, student exam attempts, event notices/review, role dashboards, and result publication/views. The token is kept in tab-scoped `sessionStorage`.
 - `JUDGE-PREPARATION.md` explains the actual code, paths/methods, API/database flow, security, test evidence, limitations, Hinglish snippets and demo plan. Keep it updated with each milestone.
+- `README.md`, `docs/ARCHITECTURE.md` and `docs/ER-DIAGRAM.md` now reflect the current source, layer flow and EF relationships; they explicitly mark PostgreSQL execution as pending.
 - `postman/ExamSphere.postman_collection.json`, `ExamSphere.postman_environment.json` and `postman/README.md` define a 27-request role workflow and negative cases. JSON parses successfully; Postman execution has not occurred.
 - `backend/Program.cs` configures centralized ProblemDetails, Swagger Bearer support, restricted CORS, login rate limit (5/minute/IP), monitoring rate limit (60/minute/user+attempt), `TimeProvider`, and workspace-local Data Protection keys. The Development signing key generated when unset is random per process; production requires a configured key of at least 32 characters.
 - `DemoDataSeeder` is opt-in and Development-only. It hashes locally configured passwords and creates 3 users, 1 subject, 10 four-option questions and one daily exam/assignment; it does not reset existing passwords. `.env.local` double-underscore keys are normalized for the .NET configuration provider.

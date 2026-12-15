@@ -1,64 +1,87 @@
 # ExamSphere
 
-ExamSphere is an online examination platform for the RST DevSprint .NET competition. It is intended to help administrators manage accounts and subjects, examiners build and schedule assessments, and students complete assigned exams with server-controlled timing and results.
+ExamSphere is a role-based examination application built for the RST DevSprint. The current source includes Administrator/Examiner/Student workflows for accounts, question banks, scheduled exams, timed attempts, review-only activity logging and results.
 
-## Project status
+## Current verification status
 
-Implementation is in progress. See [PROGRESS.md](PROGRESS.md) for the current work log and [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced acceptance criteria. Features remain unchecked until verified.
+- ASP.NET Core API build: passed, 0 warnings/errors.
+- xUnit suite: 34/34 passed.
+- React production build and Oxlint: passed.
+- Runtime smoke: health and Swagger returned 200; anonymous protected dashboard/monitoring requests returned 401 ProblemDetails.
+- PostgreSQL is not configured in the current workspace. The EF migration has not been applied, so database CRUD, seeding, concurrency, Postman and browser end-to-end flows remain unverified.
+
+See [PROGRESS.md](PROGRESS.md) for the live work log, [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced evidence, and [JUDGE-PREPARATION.md](JUDGE-PREPARATION.md) for a code-level walkthrough and demo limitations.
 
 ## Stack
 
 - React, Vite, JavaScript, Tailwind CSS, Lucide React
-- ASP.NET Core Web API on .NET 10
-- PostgreSQL with Entity Framework Core and Npgsql
-- JWT authentication, Swagger/OpenAPI, Postman
+- ASP.NET Core Web API, C#, .NET 10
+- PostgreSQL, EF Core, Npgsql
+- JWT bearer authentication, Swagger/OpenAPI, Postman, Git/GitHub
 
-The official problem statement allows .NET 8 or .NET 10. .NET 10 is selected because it is installed in the development environment and remains supported; .NET 8 support ended on 2026-11-09. See Microsoft's [support dates](https://learn.microsoft.com/lifecycle/products/microsoft-net-and-net-core).
+## Architecture
 
-## Current scaffold
-
-The frontend is in `frontend/`; the ASP.NET API and `ApplicationDbContext` are in `backend/`. PostgreSQL connection and JWT values are read from environment variables and must be provided locally. No real credentials belong in this repository.
-
-## Configure and start the API
-
-Copy `backend/.env.example` to `backend/.env.local` and fill in local PostgreSQL credentials and a strong JWT key. `.env.local` is ignored by Git and loaded by the API and EF tooling. The database must be created locally before applying migrations.
-
-```powershell
-$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=examsphere_db;Username=postgres;Password=your-local-password"
-$env:ASPNETCORE_URLS = "http://localhost:5080"
-dotnet run --project backend/ExamSphere.Api.csproj
+```mermaid
+flowchart LR
+  UI[React role-based UI] -->|JSON + Bearer JWT| API[ASP.NET Core Controllers]
+  API --> SVC[Scoped Services]
+  SVC --> EF[EF Core ApplicationDbContext]
+  EF -->|Npgsql| PG[(PostgreSQL)]
+  Worker[AttemptFinalizationWorker] --> SVC
+  SVC --> DTO[Response DTO or ProblemDetails]
+  DTO --> UI
 ```
 
-Swagger UI is at `http://localhost:5080/swagger`; the health endpoint is `http://localhost:5080/api/health`. Authentication, management, exam scheduling, student attempt, and result APIs are implemented, but require a working PostgreSQL database for end-to-end verification. The student UI, monitoring, dashboards, and Postman collection are still pending.
+More detail: [architecture and request flow](docs/ARCHITECTURE.md), [ER diagram and constraints](docs/ER-DIAGRAM.md), [API contracts](API-CONTRACTS.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-After creating `examsphere_db`, apply the checked-in EF migration from `backend/` with `dotnet tool restore` and `dotnet ef database update`.
+## Run locally
 
-## Start the frontend
+Prerequisites: .NET 10 SDK, Node/npm, and PostgreSQL. Keep credentials and signing keys in ignored `backend/.env.local` or .NET user secrets/environment variables. Do not commit populated secrets or Postman environments.
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
+1. Copy `backend/.env.example` to `backend/.env.local`, then fill in a local PostgreSQL connection string and a JWT signing key of at least 32 characters.
+2. Create the `examsphere_db` database and apply the EF migration from `backend/`:
 
-The Vite app reads `VITE_API_BASE_URL` from `frontend/.env.local` if present; otherwise it checks `http://localhost:5080/api`.
+   ```powershell
+   dotnet tool restore
+   dotnet ef database update
+   ```
 
-## Build commands
+3. Optional: follow [local Development demo seeding instructions](docs/HOW-TO-RUN.md#optional-local-demo-data). Seeding is disabled by default and only allowed in Development.
+4. Run the API:
+
+   ```powershell
+   $env:ASPNETCORE_URLS = "http://localhost:5080"
+   dotnet run --project backend/ExamSphere.Api.csproj
+   ```
+
+5. In another terminal run the frontend:
+
+   ```powershell
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+The frontend calls `http://localhost:5080/api` by default. Configure `VITE_API_BASE_URL` in ignored `frontend/.env.local` to change it. Swagger is at `/swagger`, and the liveness route is `/api/health`. The health response's `databaseConfigured` field reports configuration presence; it is not a database connectivity check.
+
+## Test and build
+
+From the repository root:
 
 ```powershell
 dotnet build backend/ExamSphere.Api.csproj
-cd frontend
-npm run build
-```
-
-## Run the current unit tests
-
-The test project uses xUnit v3 with the .NET 10 Microsoft Testing Platform runner configured in `global.json`:
-
-```powershell
 dotnet test --project tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj
 ```
 
-The focused unit tests do not replace PostgreSQL integration tests; those require a configured local database.
+From `frontend/`:
 
-The full feature list and delivery requirements are tracked in `REQUIREMENTS-CHECKLIST.md`.
+```powershell
+npm run build
+npm run lint
+```
+
+These unit/build checks do not replace PostgreSQL integration or browser end-to-end tests.
+
+## Postman
+
+Import `postman/ExamSphere.postman_collection.json` and `postman/ExamSphere.postman_environment.json`, select **ExamSphere local**, and follow [Postman setup](postman/README.md). The collection covers the intended role workflow and negative cases, but has not yet been executed because the current workspace has no initialized PostgreSQL database.

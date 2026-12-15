@@ -30,6 +30,8 @@ flowchart LR
 
 The frontend calls the `/api` base URL from `VITE_API_BASE_URL` using `frontend/src/lib/api.js`. Controllers bind and validate DTOs, services apply role/ownership/business rules, EF Core persists the data through Npgsql, and the API serializes a response DTO or a ProblemDetails error. `AttemptFinalizationWorker` calls the same attempt service used by the HTTP API.
 
+For the source-level component map and entity relationships, see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/ER-DIAGRAM.md`](docs/ER-DIAGRAM.md).
+
 ## Milestone 1 — API foundation, relational model and contracts
 
 ### What, how and why
@@ -274,6 +276,36 @@ After it creates the exam draft and assignment in one transaction, it calls the 
 
 On startup, `Program` resolves the scoped seeder; the seeder uses EF Core/Npgsql to write user, subject, question, exam and assignment rows in PostgreSQL. It then delegates publication to the existing exam service. The React app and Postman collection use those seeded accounts through the regular login endpoint; the seeder itself does not bypass HTTP authorization for later operations.
 
+### Actual code snippet, line by line
+
+From `backend/Program.cs`:
+
+```csharp
+if (builder.Configuration.GetValue<bool>("Seed:Enabled"))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Seed:Enabled can only be used in the Development environment.");
+    }
+
+    await using var seedScope = app.Services.CreateAsyncScope();
+    await seedScope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync();
+}
+```
+
+- `Seed:Enabled` false/missing ho toh seeder skip hota hai.
+- Flag true ho toh next check environment verify karta hai; Production mein startup fail hota hai.
+- `CreateAsyncScope()` scoped `ApplicationDbContext` ke liye sahi lifetime banata hai.
+- `GetRequiredService` DI se registered `DemoDataSeeder` leta hai; `SeedAsync()` actual seed workflow chalata hai.
+
+From `backend/Data/LocalEnvironmentConfiguration.cs`:
+
+```csharp
+public static string NormalizeKey(string key) => key.Replace("__", ConfigurationPath.KeyDelimiter, StringComparison.Ordinal);
+```
+
+Hinglish: `.env.local` mein `Seed__Enabled` ya `ConnectionStrings__DefaultConnection` likha hota hai. Yeh line `__` ko .NET ke `:` delimiter mein badalti hai, jisse configuration lookup `Seed:Enabled` aur `ConnectionStrings:DefaultConnection` ko sahi value deta hai.
+
 ### Security and validation
 
 Seeding is disabled unless an explicit local flag is set and is rejected outside Development. It requires three distinct valid emails and a local password with at least 12 characters. Passwords and JWTs are never logged. Existing accounts must already be active and have the expected role; their password and role are not changed. A disabled subject, archived/invalid seeded question, or missing assignment on an existing published demo exam causes a clear setup failure instead of silently rewriting exam data.
@@ -291,6 +323,25 @@ After a local database is available: copy `backend/.env.example` to ignored `bac
 **Likely question:** “Are the demo users/passwords hard-coded, and has this seed been run?”
 
 **Short English answer:** “No credentials are hard-coded. An opt-in Development seeder reads local settings and hashes the password; its unit-tested source is ready, but it has not run because PostgreSQL is not configured.”
+
+## Milestone 8 — README, architecture and ER documentation
+
+### What changed and why
+
+The top-level README now reflects the actual implementation and evidence rather than the old scaffold-only state. It links setup, API contracts, architecture, ER diagram, judge preparation, Postman and current limitations. `docs/ARCHITECTURE.md` records the controller/service/EF/Npgsql/background-worker request path and security boundaries. `docs/ER-DIAGRAM.md` diagrams the current EF entities and lists uniqueness/check constraints. These docs let judges trace the code and database model without claiming the migration or workflows were exercised.
+
+### Files, demo and verification
+
+- [`README.md`](README.md): feature status, stack, setup, build/test commands, and honest database/verification status.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): data flow, layers, auth, timing/concurrency and current limitations.
+- [`docs/ER-DIAGRAM.md`](docs/ER-DIAGRAM.md): entity relationships and model constraints.
+- [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md): local DB, migration and opt-in demo seed instructions.
+
+This is a documentation milestone; it does not change API/database behavior. A live demo still needs the local migration/seed setup. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The actual backend/frontend/unit test evidence remains 0-warning build, 34/34 xUnit, frontend build/lint; PostgreSQL behavior is still unverified.
+
+**Likely question:** “Where can I see how a saved answer connects to its result?”
+
+**Short English answer:** “`ER-DIAGRAM.md` shows StudentAnswer linked to its attempt, question and selected option; the attempt can have one result, enforced by a unique index.”
 
 ## Important snippets from the actual code
 
