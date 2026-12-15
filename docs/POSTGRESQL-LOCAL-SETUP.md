@@ -35,7 +35,7 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'examsphere_db')
 ALTER DATABASE examsphere_db OWNER TO examsphere_app;
 ```
 
-At the two hidden password prompts, enter a strong local password (32 random hexadecimal characters or more is convenient for a connection string). Do not reuse your PostgreSQL administrator password. This role owns only the local development database so EF migrations can create/update its schema.
+At the two hidden prompts from `\password`, enter a strong local password (32 random hexadecimal characters or more is convenient for a connection string). Do not reuse your PostgreSQL administrator password. This role owns only the local development database so EF migrations can create/update its schema.
 
 Exit `psql` with `\q`. Verify the app role in a new terminal; enter the password only at the hidden prompt:
 
@@ -47,7 +47,7 @@ The command should report `examsphere_app` and `examsphere_db`. If it fails, sha
 
 ## 3. Configure the ignored local environment file
 
-Create `backend/.env.local` from `backend/.env.example` and set:
+This workspace has an ignored `backend/.env.local` template with non-secret placeholders. Replace those placeholders locally. On a fresh clone, create the file from `backend/.env.example`, then use these settings:
 
 ```text
 ConnectionStrings__DefaultConnection=Host=localhost;Port=5432;Database=examsphere_db;Username=examsphere_app;Password=<local-app-role-password>
@@ -81,4 +81,4 @@ The login emails are the three configured values and the password is `Seed__Demo
 
 ## Current state in this workspace
 
-At the last check, the PostgreSQL 17 and 19 Windows services were Running and port 5432 was listening, but `backend/.env.local`, `PGPASSWORD`, and `ConnectionStrings__DefaultConnection` were absent. No migration or seed has been run yet. Once you create the local role, enter the app password only in the terminal prompt and local `.env.local`, then tell me the verification query succeeded so I can continue with migrations and end-to-end tests.
+At the last check, the PostgreSQL 17 and 19 Windows services were Running and port 5432 was listening. This workspace's ignored `.env.local` contains placeholders only; no database migration or seed has run. After creating the local role/database and replacing the password, JWT key and demo-password placeholders, report only whether the verification query succeeded or share a sanitized error.

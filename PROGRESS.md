@@ -1,12 +1,13 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 2:10 PM IST
+**Updated:** 2026-12-15, 2:20 PM IST
 
 ## Scope and development mode
 
 - All file changes and local commands are confined to `D:\project`. GitHub actions target the user's repository because the user explicitly authorized continued commits/pushes.
 - The problem statement permits AI assistance for guidance if the participant understands the code (PDF p. 2). No explicit organizer permission for autonomous AI implementation was found. Work remains guided: milestone explanations are in Hinglish and each milestone includes a short understanding exercise.
+- Agent 2 is independently handling backend integration/concurrency/security tests, targeted hardening, database-readiness checks, and further `docs/API-DOCUMENTATION.md` work. This session owns local PostgreSQL setup/migrations/seeding, Postman execution, browser E2E, critical functional fixes, screenshots, and remaining submission docs. Do not edit Agent 2's API docs or shared backend/migration files without coordination.
 - Never place real credentials in chat, logs, source, examples, or Git. Use ignored `backend/.env.local` or .NET user secrets/environment variables.
 
 ## Competition / repository checks
@@ -14,14 +15,14 @@
 - Organizer's public Raj School of Technology announcement lists the event on 2026-12-15 at 10:00 AM local: https://in.linkedin.com/company/rajschooltechnology.
 - Official problem statement p. 1 specifies an 8-hour development period. The event announcement lists 10:00 AM local, giving a working window of 10:00 AM–6:00 PM IST; protect 5:00–6:00 PM for testing, compliance and submission preparation.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the problem statement release time. Repository name/public status are verified; exact release timestamp remains unverified, so the 24-hour rule is not conclusively verified.
-- GitHub collaborator permission endpoint confirms `ricrbhopal` has `write` access as of 1:55 PM IST.
+- GitHub collaborator permission endpoint confirms `ricrbhopal` has `write` access as of 2:18 PM IST.
 - Six substantive scaffold/feature commits are pushed to `main`; progress-documentation commits are also pushed. Latest implementation commit: `83dba7f` (see `git log` for complete history).
 
 ## Environment and database
 
 - Installed: .NET SDK 10.0.100/runtime 10.0.x, Node 26.13.1, npm 11.20.0, Git 2.55.0, GitHub CLI 2.106.1, PostgreSQL client 19.
-- PostgreSQL 17 and 19 services report Running; `pg_isready` and `psql` are installed, and port 5432 is listening. No working credentials are configured in this workspace: `backend/.env.local`, `PGPASSWORD`, and `ConnectionStrings__DefaultConnection` are all absent. No database was created and the migration was not applied.
-- The current workspace is on `main` at `8b6eb30`, matching the fetched `origin/main`; no newer backend-specialist migration/code is present on that branch to integrate. Keep any specialist changes isolated until shared-file/migration review.
+- PostgreSQL 17 and 19 services report Running; `pg_isready` and `psql` are installed, and port 5432 is listening. `backend/.env.local` now exists as an ignored placeholder template only; no working credentials are configured, `PGPASSWORD` and `ConnectionStrings__DefaultConnection` remain absent, and no database/migration/seed has been applied.
+- The current workspace is on `main` at `15fe02f`, matching the fetched `origin/main`. Agent 2's separate worktree changes are not integrated into `main`; keep them isolated until shared-file/migration review and explicit coordination.
 - `backend/.env.local` is gitignored and loaded by the API and EF design-time factory. A local PostgreSQL login is needed to create `examsphere_db`, apply migrations, seed demo records, and run PostgreSQL-backed tests. Do not send the password in chat.
 - Opt-in Development seeder source now creates three role accounts, one subject, ten MCQs and a daily exam; it has not run, so no seeded records exist. Do not tell judges database workflows are live until credentials, migration and seed/test data have been configured.
 
@@ -70,10 +71,11 @@
 - InitialCreate migration generation/build succeeded. NuGet vulnerability audits previously reported no vulnerable packages.
 - Microsoft Edge headless loaded the Vite frontend at 1440x1000; `screenshots/login-pre-database.png` captures the rendered login page. Interactive browser checks confirmed both login inputs are required: empty submit focused Email, and a valid-format example address with empty password focused Password. No login request was submitted, the example address was cleared, and the browser console had no errors. DB/API workflows remain unverified.
 - PostgreSQL services and port 5432 are available, but no local connection string/login is configured. Migration application, actual data CRUD, successful login, row lock behavior, concurrent writes/submission, unique-result handling, worker restart recovery, actual monitoring inserts/dashboard counts, full HTTP/Postman workflows and browser E2E remain unverified.
+- At 2:20 PM IST, the ignored `.env.local` contains placeholders only; `PGPASSWORD` and `ConnectionStrings__DefaultConnection` are absent, and `pg_isready -h localhost -p 5432` succeeds. Do not read or log secret values when the user fills the file.
 
 ## Current blockers / next work
 
-1. User creates local `examsphere_app` and `examsphere_db` following `docs/POSTGRESQL-LOCAL-SETUP.md`, then confirms the credential-protected verification query; keep the password out of chat/history/Git.
+1. User creates local `examsphere_app` and `examsphere_db` following `docs/POSTGRESQL-LOCAL-SETUP.md`, replaces local `.env.local` placeholders, then confirms the credential-protected verification query; keep all passwords/keys out of chat/history/Git.
 2. Run the authored Postman collection only after demo data exists; record actual outcomes.
 3. Apply the EF migration, run the Development seeder, authenticate all three roles, then verify workflow and browser UI and capture actual screenshots.
 4. Confirm the official problem release timestamp with the organizer; GitHub API already confirms `ricrbhopal` has write access.
