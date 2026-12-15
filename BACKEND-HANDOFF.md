@@ -69,7 +69,9 @@ The test factory refuses a connection whose database name is not the dedicated t
 
 ## Git and remaining limits
 
-- The feature branch is based on stable `main` commit `88a1979`. It has not been merged into `main`.
-- Record the final feature commit and remote push result here after committing and pushing `feature/backend-hardening`.
+- Stable baseline: `88a1979` on `main`.
+- Hardening implementation: `bce2c08` (`feat: harden PostgreSQL examination operations`).
+- This handoff and progress closeout are committed in the following documentation commit on `feature/backend-hardening`.
+- The feature branch is pushed to `origin`; no merge or push to `main` was made.
 - Remaining verification: browser-generated monitoring-event persistence is blocked by the saved ChatGPT/Codex in-app browser permission for local-network access. The competition document's exact public release timestamp also remains unverified from Agent 1's existing submission evidence.
 - SignalR, heartbeat presence and administrative audit trail were not added; they remain optional work outside this hardening scope.

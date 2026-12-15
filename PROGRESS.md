@@ -37,6 +37,7 @@
 - [x] `83dba7f` — opt-in Development seeder, 10 sample MCQs, dotenv key normalization, setup docs and seed/config tests.
 - Scope and progress documentation checkpoints are also pushed; use `git log` for the full history.
 - Stable fallback: `main` remains at Agent 1's verified commit `88a1979`; backend hardening is isolated on `feature/backend-hardening`.
+- [x] Backend hardening committed as `bce2c08` (`feat: harden PostgreSQL examination operations`); the handoff and evidence closeout are committed in the following feature-branch documentation commit. `main` remains unchanged.
 - [x] Postman execution: 27 requests and 55 assertions passed against the Development API and PostgreSQL; see actual outcomes below.
 - [x] PostgreSQL readiness: app role/database created, InitialCreate applied, Development demo seeder completed, and Administrator/Examiner/Student login plus `/api/auth/me` roles verified.
 - [x] Browser workflow: Edge signed in as all three roles, checked role-specific pages, and completed the seeded Student exam, persisted answer, submission, Examiner result publication and Student result visibility. Current screenshots are in `screenshots/`.
