@@ -1,5 +1,15 @@
 # Final test report
 
+## Live browser follow-up: 2026-12-15
+
+The user signed in interactively in the built-in browser. Administrator dashboard, user list, question bank, exam list and results loaded. The Administrator created, assigned to Student #3, and published `Live monitoring verification 1747` (exam #13); the originally requested monitoring exam had expired and its activity list was empty.
+
+The Student started attempt #8, saved an answer, returned to the list, resumed and saw the same selection, saved the second answer and submitted. The Examiner saw 2/2 correct and published the result; the Student subsequently saw attempt #8 with 2/2 and 100% under My results.
+
+A real browser context-menu interaction displayed a notice and appeared in the Examiner Activity screen for Student #3. A read-only PostgreSQL query confirmed `ContextMenuOpened`, warning shown, linked to attempt #8, Student #3 and exam #13, received at 2026-12-15 17:48:33.775914 +05:30. Fullscreen exit produced a UI notice, but no matching database row was found; it remains unverified. A tab-switch event was not tested. Automatic submission was not retested in this browser session; prior isolated PostgreSQL test results are described below.
+
+Screenshots of the Examiner Activity screen and Student result were captured and displayed during the session; they were not saved as project files. Complete CRUD, all monitoring event types and all features were not tested in this session.
+
 Recorded 2026-12-15 at 17:11 IST. Candidate branch: `feature/backend-hardening`, commit `f5443fd`.
 
 Follow-up at 17:19 IST: frontend, API liveness and PostgreSQL readiness again returned 200. Direct API login returned the expected Administrator, Examiner and Student roles for all three seeded accounts. These are HTTP checks; no browser interaction or new screenshot was performed. The earlier saved/managed browser security restriction has not been reported as lifted, so the requested browser tests remain unexecuted.
