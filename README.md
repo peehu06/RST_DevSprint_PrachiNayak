@@ -8,6 +8,7 @@ ExamSphere is a role-based examination application built for the RST DevSprint. 
 - xUnit suite: 34/34 passed.
 - React production build and Oxlint: passed.
 - Runtime smoke: health and Swagger returned 200; anonymous protected dashboard/monitoring requests returned 401 ProblemDetails.
+- Browser visual smoke: Microsoft Edge rendered the login page and its screenshot is captured below. Authentication and all database-backed UI flows remain unverified until PostgreSQL is initialized.
 - PostgreSQL is not configured in the current workspace. The EF migration has not been applied, so database CRUD, seeding, concurrency, Postman and browser end-to-end flows remain unverified.
 
 See [PROGRESS.md](PROGRESS.md) for the live work log, [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced evidence, and [JUDGE-PREPARATION.md](JUDGE-PREPARATION.md) for a code-level walkthrough and demo limitations.
@@ -33,6 +34,12 @@ flowchart LR
 ```
 
 More detail: [architecture and request flow](docs/ARCHITECTURE.md), [ER diagram and constraints](docs/ER-DIAGRAM.md), [API endpoint documentation](docs/API-DOCUMENTATION.md), [secure local PostgreSQL setup](docs/POSTGRESQL-LOCAL-SETUP.md), [API contracts](API-CONTRACTS.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Screenshot
+
+This is an actual Microsoft Edge render of the login screen before PostgreSQL setup. It confirms the frontend loads; it does not demonstrate successful authentication or a database-backed workflow.
+
+![ExamSphere login screen before PostgreSQL setup](screenshots/login-pre-database.png)
 
 ## Run locally
 

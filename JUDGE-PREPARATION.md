@@ -341,6 +341,10 @@ The top-level README now reflects the actual implementation and evidence rather 
 
 This is a documentation milestone; it does not change API/database behavior. A live demo still needs the local migration/seed setup. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The actual backend/frontend/unit test evidence remains 0-warning build, 34/34 xUnit, frontend build/lint; PostgreSQL behavior is still unverified.
 
+## Milestone 9 — Browser login-page render before database setup
+
+Microsoft Edge loaded the running Vite frontend and rendered the login page at 1440x1000. The capture is in [`screenshots/login-pre-database.png`](screenshots/login-pre-database.png) and linked from the README. This confirms the frontend can render in a real browser; it does not verify login, API communication, roles, or database workflows. No credentials were entered.
+
 **Likely question:** “Where can I see how a saved answer connects to its result?”
 
 **Short English answer:** “`ER-DIAGRAM.md` shows StudentAnswer linked to its attempt, question and selected option; the attempt can have one result, enforced by a unique index.”
