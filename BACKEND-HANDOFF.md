@@ -3,6 +3,7 @@
 **Date:** 2026-12-15
 **Branch:** `feature/backend-hardening`
 **Stable baseline:** `main` at `88a1979`
+**Final review commit:** `d28e3e3`
 **Scope:** Required verification and small backend improvements only. No merge to `main` has been made.
 
 ## Completed
@@ -78,7 +79,7 @@ The test factory refuses a connection whose database name is not the dedicated t
 
 - Stable baseline: `88a1979` on `main`.
 - Hardening implementation: `bce2c08` (`feat: harden PostgreSQL examination operations`).
-- Specialist handoff commit: `c7a5bc0` (`docs: finalize backend hardening handoff`). The two original specialist commits remain intact on the candidate branch.
-- At the start of final integration, `origin/main` was `88a1979`; `origin/feature/backend-hardening` was `c7a5bc0`, two commits ahead and zero behind. The final docs changes are being prepared on the feature branch for review. No merge or push to `main` was made.
+- Specialist handoff commit: `c7a5bc0` (`docs: finalize backend hardening handoff`). Final review/evidence commit: `d28e3e3`. Both specialist commits remain intact on the candidate branch.
+- Final fetch confirmed `origin/main` at `88a1979` and `origin/feature/backend-hardening` at `d28e3e3`, three commits ahead and zero behind. The feature branch is pushed for participant review. No merge or push to `main` was made.
 - Remaining verification: participant execution and direct PostgreSQL confirmation of the fresh manual Edge event, plus the official problem-statement release timestamp needed to compare the 24-hour rule.
 - SignalR, heartbeat presence and administrative audit trail were not added; they remain optional work outside this hardening scope.
