@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 1:30 PM IST
+**Updated:** 2026-12-15, 1:55 PM IST
 
 ## Scope and development mode
 
@@ -12,16 +12,17 @@
 ## Competition / repository checks
 
 - Organizer's public Raj School of Technology announcement lists the event on 2026-12-15 at 10:00 AM local: https://in.linkedin.com/company/rajschooltechnology.
-- Official problem statement p. 1 says the development period is 8 hours, giving 10:00 AM–6:00 PM IST. The final hour, 5:00–6:00 PM, remains reserved for testing, compliance and submission preparation.
-- GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the statement release time. Exact release timestamp remains unverified. Ask the organizer/coordinator and compare the official time with repository `created_at`.
-- Collaborator listing showed only `peehu06`; `ricrbhopal` was not invited at last check. Manual step: repository Settings > Collaborators and teams > Add people > search `ricrbhopal` > send invitation. Verify in the collaborator list; do not mark complete before confirmation.
+- Official problem statement p. 1 specifies an 8-hour development period. The event announcement lists 10:00 AM local, giving a working window of 10:00 AM–6:00 PM IST; protect 5:00–6:00 PM for testing, compliance and submission preparation.
+- GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the problem statement release time. Repository name/public status are verified; exact release timestamp remains unverified, so the 24-hour rule is not conclusively verified.
+- GitHub collaborator permission endpoint confirms `ricrbhopal` has `write` access as of 1:55 PM IST.
 - Six substantive scaffold/feature commits are pushed to `main`; progress-documentation commits are also pushed. Latest implementation commit: `83dba7f` (see `git log` for complete history).
 
 ## Environment and database
 
 - Installed: .NET SDK 10.0.100/runtime 10.0.x, Node 26.13.1, npm 11.20.0, Git 2.55.0, GitHub CLI 2.106.1, PostgreSQL client 19.
-- PostgreSQL 17 and 19 services run and `localhost:5432` accepts connections, but passwordless login probes failed. No database was created and the migration was not applied.
-- `backend/.env.local` is gitignored and loaded by the API and EF design-time factory. A local PostgreSQL login is still needed to create `examsphere_db`, apply migrations, seed demo records, and run PostgreSQL-backed tests.
+- PostgreSQL 17 and 19 services report Running; `pg_isready` and `psql` are installed, and port 5432 is listening. No working credentials are configured in this workspace: `backend/.env.local`, `PGPASSWORD`, and `ConnectionStrings__DefaultConnection` are all absent. No database was created and the migration was not applied.
+- The current workspace is on `main` at `8b6eb30`, matching the fetched `origin/main`; no newer backend-specialist migration/code is present on that branch to integrate. Keep any specialist changes isolated until shared-file/migration review.
+- `backend/.env.local` is gitignored and loaded by the API and EF design-time factory. A local PostgreSQL login is needed to create `examsphere_db`, apply migrations, seed demo records, and run PostgreSQL-backed tests. Do not send the password in chat.
 - Opt-in Development seeder source now creates three role accounts, one subject, ten MCQs and a daily exam; it has not run, so no seeded records exist. Do not tell judges database workflows are live until credentials, migration and seed/test data have been configured.
 
 ## Pushed implementation history
@@ -34,7 +35,8 @@
 - [x] `83dba7f` — opt-in Development seeder, 10 sample MCQs, dotenv key normalization, setup docs and seed/config tests.
 - Scope and progress documentation checkpoints are also pushed; use `git log` for the full history.
 - [ ] Postman execution: the 27-request workflow collection and local environment are authored and JSON-parsed; execution is pending PostgreSQL credentials/migration.
-- [ ] Next P0: PostgreSQL migration/seed execution and integration verification, Postman run, required screenshots and remaining delivery docs.
+- [ ] Current milestone: secure local PostgreSQL role/database setup guide is ready; waiting for the user to create the role/database and confirm the password-authenticated query. API route documentation now exists; browser/API/PostgreSQL verification and screenshots remain pending.
+- [ ] Next P0: PostgreSQL migration/seed execution and integration verification, successful login for all three roles, Postman run, actual browser workflow/screenshots and final documentation checks.
 
 ## Implemented source
 
@@ -51,6 +53,7 @@
 - React frontend now includes session login, role-specific navigation, admin users, staff subjects/questions, exam creation/assignment/publication, student exam attempts, event notices/review, role dashboards, and result publication/views. The token is kept in tab-scoped `sessionStorage`.
 - `JUDGE-PREPARATION.md` explains the actual code, paths/methods, API/database flow, security, test evidence, limitations, Hinglish snippets and demo plan. Keep it updated with each milestone.
 - `README.md`, `docs/ARCHITECTURE.md` and `docs/ER-DIAGRAM.md` now reflect the current source, layer flow and EF relationships; they explicitly mark PostgreSQL execution as pending.
+- `docs/API-DOCUMENTATION.md` provides the implemented route/role reference and verification boundary; `docs/POSTGRESQL-LOCAL-SETUP.md` gives hidden-prompt role/database setup steps. The API docs, setup guide, `docs/HOW-TO-RUN.md`, and Postman environment consistently use port 5080.
 - `postman/ExamSphere.postman_collection.json`, `ExamSphere.postman_environment.json` and `postman/README.md` define a 27-request role workflow and negative cases. JSON parses successfully; Postman execution has not occurred.
 - `backend/Program.cs` configures centralized ProblemDetails, Swagger Bearer support, restricted CORS, login rate limit (5/minute/IP), monitoring rate limit (60/minute/user+attempt), `TimeProvider`, and workspace-local Data Protection keys. The Development signing key generated when unset is random per process; production requires a configured key of at least 32 characters.
 - `DemoDataSeeder` is opt-in and Development-only. It hashes locally configured passwords and creates 3 users, 1 subject, 10 four-option questions and one daily exam/assignment; it does not reset existing passwords. `.env.local` double-underscore keys are normalized for the .NET configuration provider.
@@ -65,15 +68,15 @@
 - Swagger's `StudentOptionResponse` schema has only `id`, `text`, `sortOrder` (verified previously); the unit suite also verifies this DTO has no property named like correctness metadata.
 - `ConvertFrom-Json` successfully parsed the collection and environment; 27 requests and 22 environment values were enumerated. This validates syntax only, not the API responses/assertions.
 - InitialCreate migration generation/build succeeded. NuGet vulnerability audits previously reported no vulnerable packages.
-- PostgreSQL login, migration application, actual data CRUD, successful login, row lock behavior, concurrent writes/submission, unique-result handling, worker restart recovery, actual monitoring inserts/dashboard counts, full HTTP/Postman workflows and browser E2E remain unverified.
+- PostgreSQL services and port 5432 are available, but no local connection string/login is configured. Migration application, actual data CRUD, successful login, row lock behavior, concurrent writes/submission, unique-result handling, worker restart recovery, actual monitoring inserts/dashboard counts, full HTTP/Postman workflows and browser E2E remain unverified.
 
 ## Current blockers / next work
 
-1. Obtain a local PostgreSQL username/password or configure a local secret without exposing it; create the configured DB, apply migrations, run the seed, and run critical PostgreSQL integration checks.
+1. User creates local `examsphere_app` and `examsphere_db` following `docs/POSTGRESQL-LOCAL-SETUP.md`, then confirms the credential-protected verification query; keep the password out of chat/history/Git.
 2. Run the authored Postman collection only after demo data exists; record actual outcomes.
-3. Verify the opt-in seeder against PostgreSQL; then capture required screenshots and complete remaining README/setup/architecture/delivery documentation.
-5. Manually verify official release timestamp and `ricrbhopal` collaborator invitation.
-6. Keep the final competition hour protected for tests, compliance audit and submission.
+3. Apply the EF migration, run the Development seeder, authenticate all three roles, then verify workflow and browser UI and capture actual screenshots.
+4. Confirm the official problem release timestamp with the organizer; GitHub API already confirms `ricrbhopal` has write access.
+5. Keep the final competition hour protected for tests, compliance audit and submission.
 
 ## Workspace notes
 

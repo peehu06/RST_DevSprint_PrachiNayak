@@ -4,15 +4,16 @@ The backend targets .NET 10 and the frontend uses Vite. Keep local connection st
 
 ## PostgreSQL
 
-Create a local database named `examsphere_db` after configuring a PostgreSQL login. Current development credentials are not available to this workspace, so the database and migrations have not yet been applied. Copy `backend/.env.example` to `backend/.env.local` and edit it locally; the API and EF design-time factory load this ignored file. Environment variables take precedence. Never commit `.env.local`.
+Follow [the secure local PostgreSQL setup](POSTGRESQL-LOCAL-SETUP.md) to create the dedicated `examsphere_app` role and `examsphere_db`, then configure ignored `backend/.env.local`. Current development credentials are not available to this workspace, so the database and migrations have not yet been applied. The API and EF design-time factory load this ignored file. Environment variables take precedence. Never commit `.env.local`.
 
 ## Backend
 
 ```powershell
-$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=examsphere_db;Username=postgres;Password=your-local-password"
 $env:ASPNETCORE_URLS = "http://localhost:5080"
 dotnet run --project backend/ExamSphere.Api.csproj
 ```
+
+The app reads the connection string from `backend/.env.local`; the command above does not put credentials in shell history.
 
 The OpenAPI/Swagger UI is served at `/swagger`. The liveness route is `/api/health`.
 

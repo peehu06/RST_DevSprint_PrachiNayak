@@ -334,6 +334,8 @@ The top-level README now reflects the actual implementation and evidence rather 
 
 - [`README.md`](README.md): feature status, stack, setup, build/test commands, and honest database/verification status.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): data flow, layers, auth, timing/concurrency and current limitations.
+- [`docs/API-DOCUMENTATION.md`](docs/API-DOCUMENTATION.md): implemented route reference, roles, examples and verification boundary.
+- [`docs/POSTGRESQL-LOCAL-SETUP.md`](docs/POSTGRESQL-LOCAL-SETUP.md): password-safe local role/database creation and migration/seed steps.
 - [`docs/ER-DIAGRAM.md`](docs/ER-DIAGRAM.md): entity relationships and model constraints.
 - [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md): local DB, migration and opt-in demo seed instructions.
 
@@ -506,7 +508,7 @@ Once those prerequisites are met, a good walkthrough is:
 - Do not say Postman tests, live demo seed/account creation, or browser end-to-end tests are complete yet. The seeder source is implemented, but has not run against PostgreSQL.
 - Do not say optional SignalR or AI monitoring exists; it does not.
 - Do not describe browser monitoring as tamper-proof or proof of cheating.
-- Competition checks still need manual confirmation: exact PDF release time versus repository creation, and whether `ricrbhopal` has accepted/received collaborator access. See `PROGRESS.md`.
+- GitHub confirms `ricrbhopal` has write access. The exact official PDF release time is still needed to compare against repository creation time; see `PROGRESS.md`.
 
 ## Your understanding check
 

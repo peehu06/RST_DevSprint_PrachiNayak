@@ -32,7 +32,7 @@ flowchart LR
   DTO --> UI
 ```
 
-More detail: [architecture and request flow](docs/ARCHITECTURE.md), [ER diagram and constraints](docs/ER-DIAGRAM.md), [API contracts](API-CONTRACTS.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
+More detail: [architecture and request flow](docs/ARCHITECTURE.md), [ER diagram and constraints](docs/ER-DIAGRAM.md), [API endpoint documentation](docs/API-DOCUMENTATION.md), [secure local PostgreSQL setup](docs/POSTGRESQL-LOCAL-SETUP.md), [API contracts](API-CONTRACTS.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Run locally
 
