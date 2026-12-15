@@ -7,10 +7,11 @@ This document describes the existing ASP.NET Core controllers and DTO contracts.
 - Local API base: `http://localhost:5080/api`
 - Swagger UI in Development: `http://localhost:5080/swagger`
 - Full health URL: `GET http://localhost:5080/api/health`.
+- Full PostgreSQL readiness URL: `GET http://localhost:5080/api/health/ready`.
 - Payloads and timestamps use JSON and ISO 8601 UTC values.
-- Routes in the tables are relative to the `/api` base path. All routes require `Authorization: Bearer <accessToken>` except `GET /health` and `POST /auth/login`.
+- Routes in the tables are relative to the `/api` base path. All routes require `Authorization: Bearer <accessToken>` except `GET /health`, `GET /health/ready` and `POST /auth/login`.
 - Protected requests validate JWT signature, issuer, audience, expiration, active account status and current database role.
-- Use `api/health` to check process liveness and connection-string configuration. `databaseConfigured: true` means a string is configured; it does not mean PostgreSQL connectivity succeeded.
+- Use `api/health` to check process liveness and connection-string configuration. `databaseConfigured: true` means a string is configured; it does not mean PostgreSQL connectivity succeeded. Use `api/health/ready` to run a real PostgreSQL `SELECT 1`; it returns `200` when the query succeeds and `503` when PostgreSQL is unavailable.
 
 ## Roles
 
@@ -44,6 +45,7 @@ Errors use `application/problem+json` and RFC Problem Details fields. Validation
 | Method | Route | Access | Description |
 |---|---|---|---|
 | GET | `/health` | Public | API liveness and DB-configuration flag. |
+| GET | `/health/ready` | Public | PostgreSQL readiness query; `200` when `SELECT 1` succeeds and safe Problem Details `503` when the database is unavailable. |
 | POST | `/auth/login` | Public, 5/minute/IP | Verify email/password and return Bearer token plus current user summary. |
 | GET | `/auth/me` | Any active account | Return current user identity/role from validated claims. |
 
@@ -273,4 +275,6 @@ Newman ran the primary collection with **27/27 requests and 55/55 assertions pas
 
 A fresh Edge Student session then received three published results from `GET /api/results`; all three appeared in the “My results” table and the browser reported zero page errors. The current capture is [`screenshots/student-published-result.png`](../screenshots/student-published-result.png).
 
-The earlier unit run passed 34 tests. This runtime evidence does not establish concurrent-writer, process-restart recovery, or the separate PostgreSQL integration-suite results; those remain tracked in `PROGRESS.md`. The examples above are illustrative contracts; the counts in this section are actual executions.
+Final backend verification on `feature/backend-hardening` passed **34/34 existing unit tests** and **12/12 new PostgreSQL integration tests** against the isolated `examsphere_backend_hardening_test` database on a separate PostgreSQL 19 cluster. The integration suite covered concurrent starts and answer writes, concurrent manual submission, a manual-submit/automatic-finalizer race, one-result enforcement, an answer waiting past its deadline under a row lock, restart recovery, cross-user/owner authorization, deactivated JWT rejection, correct-answer confidentiality, monitoring API event persistence, and readiness success plus database-unavailable `503`. The API built and published with zero errors. No migration was added or changed, and the existing `examsphere_db` was not used or reset by these tests.
+
+The monitoring integration test posted an activity event through the API and verified the saved PostgreSQL row and server receipt time. A trusted browser-generated event was not verified: the ChatGPT in-app browser's saved or managed local-network permission blocked the approved loopback origin. That browser-only result remains pending. The examples above are illustrative contracts; the counts in this section are actual executions.

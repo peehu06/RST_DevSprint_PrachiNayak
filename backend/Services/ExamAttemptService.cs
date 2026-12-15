@@ -7,7 +7,10 @@ using Npgsql;
 
 namespace ExamSphere.Api.Services;
 
-public sealed class ExamAttemptService(ApplicationDbContext db, TimeProvider timeProvider) : IExamAttemptService
+public sealed class ExamAttemptService(
+    ApplicationDbContext db,
+    TimeProvider timeProvider,
+    ILogger<ExamAttemptService> logger) : IExamAttemptService
 {
     public async Task<IReadOnlyList<StudentExamSummary>> GetStudentExamsAsync(
         int studentId, CancellationToken cancellationToken)
@@ -65,12 +68,20 @@ public sealed class ExamAttemptService(ApplicationDbContext db, TimeProvider tim
     {
         try
         {
-            return await StartWithinTransactionAsync(examId, studentId, cancellationToken);
+            var response = await StartWithinTransactionAsync(examId, studentId, cancellationToken);
+            logger.LogInformation(
+                "Exam attempt start completed for exam {ExamId}, student {StudentId}, attempt {AttemptId}; created {Created}.",
+                examId, studentId, response.Attempt.AttemptId, response.Created);
+            return response;
         }
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             db.ChangeTracker.Clear();
-            return await ResumeAfterConcurrentStartAsync(examId, studentId, cancellationToken);
+            var response = await ResumeAfterConcurrentStartAsync(examId, studentId, cancellationToken);
+            logger.LogInformation(
+                "Concurrent exam attempt start resumed attempt {AttemptId} for exam {ExamId} and student {StudentId}.",
+                response.Attempt.AttemptId, examId, studentId);
+            return response;
         }
     }
 
@@ -149,6 +160,9 @@ public sealed class ExamAttemptService(ApplicationDbContext db, TimeProvider tim
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation(
+            "Saved answer for examination attempt {AttemptId}, question {QuestionId}.",
+            attemptId, questionId);
         return new SavedAnswerResponse(questionId, selectedOptionId, now);
     }
 
@@ -171,6 +185,9 @@ public sealed class ExamAttemptService(ApplicationDbContext db, TimeProvider tim
         }
 
         await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation(
+            "Exam attempt {AttemptId} submission returned status {AttemptStatus} with mode {SubmissionMode}.",
+            attemptId, attempt.Status, attempt.SubmissionMode);
         return ToSubmissionReceipt(attempt);
     }
 
@@ -217,6 +234,7 @@ public sealed class ExamAttemptService(ApplicationDbContext db, TimeProvider tim
             .Include(item => item.Questions.OrderBy(question => question.SortOrder))
                 .ThenInclude(question => question.Question)
                     .ThenInclude(question => question.Options)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.Id == examId, cancellationToken)
             ?? throw DomainException.NotFound("Examination was not found.");
 
@@ -308,6 +326,9 @@ public sealed class ExamAttemptService(ApplicationDbContext db, TimeProvider tim
         FinalizeLockedAttempt(attempt, SubmissionMode.Automatic, now);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation(
+            "Automatically finalized overdue examination attempt {AttemptId} for exam {ExamId}.",
+            attempt.Id, attempt.ExaminationId);
         return true;
     }
 

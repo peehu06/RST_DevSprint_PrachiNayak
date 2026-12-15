@@ -246,6 +246,27 @@ app.MapGet("/api/health", (IConfiguration configuration) => Results.Ok(new
     databaseConfigured = !string.IsNullOrWhiteSpace(configuration.GetConnectionString("DefaultConnection"))
 })).AllowAnonymous();
 
+app.MapGet("/api/health/ready", async (
+    ApplicationDbContext db,
+    ILogger<Program> logger,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        await db.Database.SqlQueryRaw<int>("SELECT 1 AS \"Value\"")
+            .SingleAsync(cancellationToken);
+        return Results.Ok(new { service = "ExamSphere API", status = "ready", database = "ready" });
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+        logger.LogWarning(exception, "PostgreSQL readiness check failed.");
+        return Results.Problem(
+            statusCode: StatusCodes.Status503ServiceUnavailable,
+            title: "Service not ready",
+            detail: "The PostgreSQL database is unavailable.");
+    }
+}).AllowAnonymous();
+
 app.MapControllers();
 app.MapFallback("/api/{*path}", (HttpContext context) =>
     ProblemDetailsResponse.WriteAsync(

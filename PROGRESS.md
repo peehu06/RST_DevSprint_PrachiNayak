@@ -1,13 +1,13 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 3:40 PM IST
+**Updated:** 2026-12-15, 4:24 PM IST
 
 ## Scope and development mode
 
 - All file changes and local commands are confined to `D:\project`. GitHub actions target the user's repository because the user explicitly authorized continued commits/pushes.
-- The problem statement permits AI assistance for guidance if the participant understands the code (PDF p. 2). Work has stayed within that policy; explanations of important steps use simple Hinglish.
-- A separate Codex session owns advanced backend hardening in an isolated worktree. This session owns local PostgreSQL setup/migrations/seeding, Postman execution, browser E2E, critical functional fixes, screenshots and submission docs. Coordinate any shared backend or migration changes before integrating the specialist work.
+- The problem statement permits AI assistance for guidance if the participant understands the code (PDF p. 2). Work has stayed within that policy; important C# and .NET steps are explained in simple English.
+- Agent 1's verified implementation at `88a1979` on `main` is the stable fallback. This session owns final backend hardening on `feature/backend-hardening`; it will not merge or push to `main`.
 - Never place real credentials in chat, logs, source, examples, or Git. Use ignored `backend/.env.local` or .NET user secrets/environment variables.
 
 ## Competition / repository checks
@@ -20,7 +20,7 @@
 
 ## Environment and database
 
-- PostgreSQL 17 is the application server on localhost:5432; the PostgreSQL 19 service is present but unused. pgAdmin connects to the PostgreSQL 17 server as the local postgres administrator.
+- PostgreSQL 17 on localhost:5432 remains the application server for `examsphere_db`. PostgreSQL 19 was used only for a separate loopback-only hardening test cluster and the dedicated `examsphere_backend_hardening_test` database. `examsphere_db` was not reset or used by the new integration tests.
 - Created the least-privilege application role examsphere_app and database examsphere_db. PostgreSQL reports the database owner as examsphere_app, can-login=true, superuser=false, create-database=false and create-role=false.
 - Applied migration 20261215063249_InitialCreate with EF Core 10.0.15. The design-time connection came from ignored backend/.env.local; the migration command built the API and completed successfully.
 - Started the existing API in Development at http://localhost:5080. The Development demo seeder reported 3 role accounts, 1 subject, 10 questions and 1 exam in PostgreSQL.
@@ -36,6 +36,7 @@
 - [x] `2d21b1a` — monitoring/activity, role dashboards, complete role-based frontend, judge guide, and Postman workflow artifact.
 - [x] `83dba7f` — opt-in Development seeder, 10 sample MCQs, dotenv key normalization, setup docs and seed/config tests.
 - Scope and progress documentation checkpoints are also pushed; use `git log` for the full history.
+- Stable fallback: `main` remains at Agent 1's verified commit `88a1979`; backend hardening is isolated on `feature/backend-hardening`.
 - [x] Postman execution: 27 requests and 55 assertions passed against the Development API and PostgreSQL; see actual outcomes below.
 - [x] PostgreSQL readiness: app role/database created, InitialCreate applied, Development demo seeder completed, and Administrator/Examiner/Student login plus `/api/auth/me` roles verified.
 - [x] Browser workflow: Edge signed in as all three roles, checked role-specific pages, and completed the seeded Student exam, persisted answer, submission, Examiner result publication and Student result visibility. Current screenshots are in `screenshots/`.
@@ -43,7 +44,7 @@
 - [x] Student result UI follow-up: fresh Edge login displayed the same three published results returned by `/api/results`; there were zero page errors and the Student screenshot was refreshed.
 - [x] Documentation review: API, run, PostgreSQL and Postman docs include the real setup/run evidence; all 113 local Markdown links resolve, all three Postman JSON files parse, and `git diff --check` passes.
 - [x] Secret/compliance scan: 141 tracked and non-ignored files plus 323 reachable Git objects had no high-confidence credential pattern. `.env.local` and `.local` are ignored, absent from Git history, and Postman password/token variables are empty.
-- [ ] Remaining evidence: exact official problem-statement release timestamp is still unavailable; wait for the separate backend specialist's integration/concurrency/security results.
+- [ ] Remaining evidence: exact official problem-statement release timestamp is still unavailable. The browser-generated monitoring event check is pending because a saved or managed ChatGPT in-app browser permission blocked the approved loopback origin; API-level monitoring persistence passed.
 
 ## Implemented source
 
@@ -78,12 +79,14 @@
 - Browser verification: Microsoft Edge completed Administrator dashboard/user view, Examiner dashboard/content/exam/results views, and Student dashboard/exam list/attempt/answer save/submission/published-result views. The Student attempt was resumed from persisted PostgreSQL state; the UI showed one saved answer, a second answer saved through the UI, and the result was published and visible. Screenshots include `admin-dashboard.png`, `admin-users.png`, `examiner-content.png`, `student-answer-saved.png`, `student-attempt-resumed.png`, `student-submission.png`, `examiner-published-result.png` and `student-published-result.png`.
 - Student results follow-up: a fresh Edge session signed in as the Student, received three published result records from `/api/results`, displayed the same three rows in “My results”, and reported zero page errors. Refreshed `screenshots/student-published-result.png` from that browser state.
 - Browser run follow-up: the console 404 was the browser's automatic `/favicon.ico` request because the existing `/favicon.svg` was not linked. Added the icon link in `frontend/index.html`; Edge then returned `/favicon.svg` with HTTP 200 and the page had zero failed resources. Repeated browser logins returned the expected HTTP 429 with `Retry-After: 60`; automation waited and retried.
-- The separate backend specialist's PostgreSQL integration/concurrency/security results are not yet available. This session did not change backend source or migration files.
+- PostgreSQL hardening verification ran against the isolated `examsphere_backend_hardening_test` database: **12/12 integration tests passed**, including concurrency, lock contention, restart recovery, authorization, answer confidentiality, monitoring API persistence and PostgreSQL readiness success/failure. Existing unit tests passed **34/34**. No migration was needed.
+- API build/publish completed with **0 errors**. EF reported a multiple-collection join warning on examination start before the query was changed to `AsSplitQuery` to avoid a large joined result.
+- The monitoring persistence test posted a `TabHidden` event through the real API and verified the PostgreSQL row and server receipt time. A trusted browser-generated context-menu event was not verified because the saved/managed in-app browser origin gate remained blocking after the user approved the exact origin; no alternate browser path was attempted.
 - The GitHub collaborator `ricrbhopal` was previously verified with write permission. The exact official problem-statement release time is still not independently confirmed, so the 24-hour repository rule remains unresolved.
 ## Current blockers / next work
 
 1. The exact official problem-statement release timestamp is unavailable. Public repository status, meaningful commit history and organizer write access are verified, but the 24-hour creation rule remains unresolved.
-2. Review the separate backend specialist's isolated integration/security results when available. Coordinate before integrating any shared backend files or migrations.
+2. The browser-only monitoring event check is pending a saved ChatGPT/Codex in-app browser local-network permission change. The backend API persistence path is verified separately.
 ## Workspace notes
 
 - Some empty, untracked directories remain nested under `backend` from an initial path mistake. They contain no files and are not in Git; shell policy rejected removing them.

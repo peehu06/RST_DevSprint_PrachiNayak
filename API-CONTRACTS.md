@@ -28,6 +28,7 @@ This file defines the JSON contract before role-based feature endpoints are impl
 | Method and path | Roles | Request | Response |
 |---|---|---|---|
 | `GET /health` | Public | None | `service`, `status`, `databaseConfigured` |
+| `GET /health/ready` | Public | None | `service`, `status`, `database`; executes PostgreSQL `SELECT 1`, returning Problem Details `503` if the database is unavailable |
 | `POST /auth/login` | Public; rate limited | `LoginRequest` | `AuthResponse` |
 | `GET /auth/me` | Any active user | None | `CurrentUserResponse` |
 
