@@ -9,7 +9,8 @@ ExamSphere is a role-based examination application built for the RST DevSprint. 
 - `GET /api/health` returned 200 with PostgreSQL configured. Administrator, Examiner and Student each authenticated, and protected `/api/auth/me` returned the matching role.
 - Newman ran the main 27-request workflow against the PostgreSQL-backed API: 27 requests, 55 assertions, zero failures. The six-request edge-case collection also passed all 10 assertions, including duplicate-submit safety and pre-window rejection. A separate one-minute exam verified worker-driven automatic finalization.
 - Microsoft Edge browser testing signed in as all three roles and exercised the Student attempt, answer save, submission, Examiner result publication and Student result visibility. Screenshots are in `screenshots/`. The browser run found a missing favicon link; `frontend/index.html` now points to the existing SVG icon, and a follow-up browser check returned the icon with HTTP 200 and no failed resources.
-- PostgreSQL concurrency/restart-recovery integration tests remain pending with Agent 2; the six-request Postman edge-case collection and final competition compliance audit are also pending.
+- A fresh Student browser session confirmed the results page displays the same three published results returned by the API, with zero page errors. The current view is captured in `screenshots/student-published-result.png`.
+- The separate PostgreSQL integration/concurrency/restart-recovery suite remains with the backend specialist. The official problem-statement release timestamp is unavailable, so the GitHub 24-hour creation rule cannot be conclusively verified.
 
 See [PROGRESS.md](PROGRESS.md) for the live work log, [REQUIREMENTS-CHECKLIST.md](REQUIREMENTS-CHECKLIST.md) for page-referenced evidence, and [JUDGE-PREPARATION.md](JUDGE-PREPARATION.md) for a code-level walkthrough and demo limitations.
 
@@ -77,6 +78,8 @@ The first image is the pre-database login render. The later images are current P
 ![Administrator dashboard backed by PostgreSQL](screenshots/admin-dashboard.png)
 
 ![Student exam attempt with persisted answer state](screenshots/student-answer-saved.png)
+
+![Student resumed an attempt with its saved answer](screenshots/student-attempt-resumed.png)
 
 ![Published result visible to the Student](screenshots/student-published-result.png)
 

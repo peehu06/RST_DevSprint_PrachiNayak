@@ -79,6 +79,6 @@ The startup seeder creates the configured Administrator, Examiner and Student if
 
 The login emails are the three configured values and the password is `Seed__DemoPassword`. Keep those values local. If startup or migration fails, record the command and sanitized error in `PROGRESS.md` without including connection strings or secrets.
 
-## Current state in this workspace
+## Verified local state
 
-At the last check, the PostgreSQL 17 and 19 Windows services were Running and port 5432 was listening. This workspace's ignored `.env.local` contains placeholders only; no database migration or seed has run. After creating the local role/database and replacing the password, JWT key and demo-password placeholders, report only whether the verification query succeeded or share a sanitized error.
+PostgreSQL 17 is serving this application on `localhost:5432`; the separate PostgreSQL 19 service is unused. The dedicated `examsphere_app` role can log in to `examsphere_db` and is not a superuser. EF Core reports the existing `20261215063249_InitialCreate` migration in the database history. The Development seeder ran successfully and created the three demo roles, one Mathematics subject, ten MCQs, and one published exam assignment. The local `.env.local` now has seeding disabled, a configured JWT signing key, and the PostgreSQL/demo passwords; it remains ignored by Git and its values are not included here.

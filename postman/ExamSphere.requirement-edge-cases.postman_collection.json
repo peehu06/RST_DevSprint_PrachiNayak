@@ -1,0 +1,131 @@
+{
+  "info": {
+    "_postman_id": "53070782-929f-42d9-b75d-7de98dcd140b",
+    "name": "ExamSphere requirement edge cases",
+    "description": "Run after ExamSphere.postman_collection.json using the same local environment. Covers repeat submission after finalization and starting before the scheduled window.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Repeat submission after finalization",
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] },
+        "method": "POST",
+        "url": "{{baseUrl}}/attempts/{{attemptId}}/submit"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('resubmitting a finalized attempt is safe', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('the original manual result remains final', () => { pm.expect(body.attemptId).to.eql(Number(pm.environment.get('attemptId'))); pm.expect(body.status).to.eql('Submitted'); pm.expect(body.submissionMode).to.eql('Manual'); });"
+          ]
+        }
+      }],
+      "response": []
+    },
+    {
+      "name": "02 Verify one result remains for the finalized attempt",
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": "{{baseUrl}}/results"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('examiner can review results', () => pm.response.to.have.status(200));",
+            "const matches = pm.response.json().filter(result => result.examAttemptId === Number(pm.environment.get('attemptId')));",
+            "pm.test('finalized attempt has exactly one result', () => pm.expect(matches).to.have.length(1));"
+          ]
+        }
+      }],
+      "response": []
+    },
+    {
+      "name": "03 Create an exam that starts in the future",
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman pre-window check {{studentId}}\",\n  \"description\": \"Scheduled start authorization check\",\n  \"instructions\": \"This exam is not open yet.\",\n  \"subjectId\": {{subjectId}},\n  \"questionIds\": [{{questionId}}],\n  \"passingMarks\": 0,\n  \"startsAtUtc\": \"{{futureStartsAtUtc}}\",\n  \"endsAtUtc\": \"{{futureEndsAtUtc}}\",\n  \"durationMinutes\": 30\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/exams"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const now = Date.now();",
+              "pm.environment.set('futureStartsAtUtc', new Date(now + 60 * 60_000).toISOString());",
+              "pm.environment.set('futureEndsAtUtc', new Date(now + 3 * 60 * 60_000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('future-window exam is created', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.environment.set('preWindowExamId', String(body.id));",
+              "pm.test('scheduled start is still in the future', () => pm.expect(new Date(body.startsAtUtc).getTime()).to.be.greaterThan(Date.now()));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "04 Assign the Student to the future exam",
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] },
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"studentIds\": [{{studentId}}]\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/exams/{{preWindowExamId}}/assignments"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Student is assigned', () => pm.response.to.have.status(200));"] } }],
+      "response": []
+    },
+    {
+      "name": "05 Publish the future exam",
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{examinerToken}}", "type": "string" }] },
+        "method": "POST",
+        "url": "{{baseUrl}}/exams/{{preWindowExamId}}/publish"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('future exam is published', () => pm.response.to.have.status(200));"] } }],
+      "response": []
+    },
+    {
+      "name": "06 Reject starting before scheduled time",
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] },
+        "method": "POST",
+        "url": "{{baseUrl}}/exams/{{preWindowExamId}}/attempts/start"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('starting before the scheduled window returns 409', () => pm.response.to.have.status(409));",
+            "pm.test('the conflict explains that the exam has not started', () => pm.expect(pm.response.json().detail).to.eql('This examination has not started yet.'));"
+          ]
+        }
+      }],
+      "response": []
+    }
+  ]
+}

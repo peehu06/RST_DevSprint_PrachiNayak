@@ -1,21 +1,21 @@
 # PROGRESS
 
 **Workspace:** `D:\project`
-**Updated:** 2026-12-15, 3:20 PM IST
+**Updated:** 2026-12-15, 3:40 PM IST
 
 ## Scope and development mode
 
 - All file changes and local commands are confined to `D:\project`. GitHub actions target the user's repository because the user explicitly authorized continued commits/pushes.
-- The problem statement permits AI assistance for guidance if the participant understands the code (PDF p. 2). No explicit organizer permission for autonomous AI implementation was found. Work remains in guided development mode. The user has requested English-only explanations and exercises.
-- Agent 2 is independently handling backend integration/concurrency/security tests, targeted hardening, database-readiness checks, and further `docs/API-DOCUMENTATION.md` work. This session owns local PostgreSQL setup/migrations/seeding, Postman execution, browser E2E, critical functional fixes, screenshots, and remaining submission docs. Do not edit Agent 2's API docs or shared backend/migration files without coordination.
+- The problem statement permits AI assistance for guidance if the participant understands the code (PDF p. 2). Work has stayed within that policy; explanations of important steps use simple Hinglish.
+- A separate Codex session owns advanced backend hardening in an isolated worktree. This session owns local PostgreSQL setup/migrations/seeding, Postman execution, browser E2E, critical functional fixes, screenshots and submission docs. Coordinate any shared backend or migration changes before integrating the specialist work.
 - Never place real credentials in chat, logs, source, examples, or Git. Use ignored `backend/.env.local` or .NET user secrets/environment variables.
 
 ## Competition / repository checks
 
-- Organizer's public Raj School of Technology announcement lists the event on 2026-12-15 at 10:00 AM local: https://in.linkedin.com/company/rajschooltechnology.
+- Organizer's [public Raj School of Technology announcement](https://in.linkedin.com/company/rajschooloftechnology) lists the event on 2026-12-15 at 10:00 AM local.
 - Official problem statement p. 1 specifies an 8-hour development period. The event announcement lists 10:00 AM local, giving a working window of 10:00 AM–6:00 PM IST; protect 5:00–6:00 PM for testing, compliance and submission preparation.
 - GitHub API reports `peehu06/RST_DevSprint_PrachiNayak` created at 2026-12-15 05:41:33 UTC (11:11:33 AM IST). PDF metadata creation is 04:58:30 UTC (10:28:30 AM IST), but metadata is not proof of the problem statement release time. Repository name/public status are verified; exact release timestamp remains unverified, so the 24-hour rule is not conclusively verified.
-- GitHub collaborator permission endpoint was rechecked after the latest push; `ricrbhopal` still has `write` access at 3:19 PM IST.
+- GitHub collaborator permission endpoint reported `write` access for `ricrbhopal` at 3:19 PM IST.
 - Six substantive scaffold/feature commits are pushed to `main`; latest feature milestone commit is `83dba7f`. Browser verification, current screenshots, the favicon fix and refreshed evidence docs were pushed in `29a4eb5` (see `git log` for complete history).
 
 ## Environment and database
@@ -24,7 +24,7 @@
 - Created the least-privilege application role examsphere_app and database examsphere_db. PostgreSQL reports the database owner as examsphere_app, can-login=true, superuser=false, create-database=false and create-role=false.
 - Applied migration 20261215063249_InitialCreate with EF Core 10.0.15. The design-time connection came from ignored backend/.env.local; the migration command built the API and completed successfully.
 - Started the existing API in Development at http://localhost:5080. The Development demo seeder reported 3 role accounts, 1 subject, 10 questions and 1 exam in PostgreSQL.
-- The ignored backend/.env.local is configured locally with the PostgreSQL app password and a separate demo password. Values were not printed or added to Git. Jwt:SigningKey is blank; existing Development startup creates a process-local random signing key.
+- The ignored `backend/.env.local` contains the local PostgreSQL and demo passwords plus a separately generated JWT signing key. Values were not printed or added to Git. Development seeding is disabled after its successful run.
 - A workspace-local EF tool was used because the global EF 8 apphost could not find its required runtime. EF 10.0.15 ran using the installed .NET 10 runtime with command-scoped roll-forward settings; no machine-wide setting changed.
 - The database also has local Postman workflow data from the successful and earlier diagnostic runs; it is a Development/test database.
 ## Pushed implementation history
@@ -39,7 +39,11 @@
 - [x] Postman execution: 27 requests and 55 assertions passed against the Development API and PostgreSQL; see actual outcomes below.
 - [x] PostgreSQL readiness: app role/database created, InitialCreate applied, Development demo seeder completed, and Administrator/Examiner/Student login plus `/api/auth/me` roles verified.
 - [x] Browser workflow: Edge signed in as all three roles, checked role-specific pages, and completed the seeded Student exam, persisted answer, submission, Examiner result publication and Student result visibility. Current screenshots are in `screenshots/`.
-- [ ] Next P0: execute the separate six-request Postman edge-case collection, complete remaining documentation/compliance checks, and review Agent 2 integration/security evidence.
+- [x] Postman PDF edge cases: six requests and ten assertions passed, including repeat-submit safety, one-result persistence and pre-window rejection.
+- [x] Student result UI follow-up: fresh Edge login displayed the same three published results returned by `/api/results`; there were zero page errors and the Student screenshot was refreshed.
+- [x] Documentation review: API, run, PostgreSQL and Postman docs include the real setup/run evidence; all 113 local Markdown links resolve, all three Postman JSON files parse, and `git diff --check` passes.
+- [x] Secret/compliance scan: 141 tracked and non-ignored files plus 323 reachable Git objects had no high-confidence credential pattern. `.env.local` and `.local` are ignored, absent from Git history, and Postman password/token variables are empty.
+- [ ] Remaining evidence: exact official problem-statement release timestamp is still unavailable; wait for the separate backend specialist's integration/concurrency/security results.
 
 ## Implemented source
 
@@ -56,8 +60,8 @@
 - React frontend now includes session login, role-specific navigation, admin users, staff subjects/questions, exam creation/assignment/publication, student exam attempts, event notices/review, role dashboards, and result publication/views. The token is kept in tab-scoped `sessionStorage`.
 - `JUDGE-PREPARATION.md` explains the actual code, paths/methods, API/database flow, security, test evidence, limitations, Hinglish snippets and demo plan. Keep it updated with each milestone.
 - `README.md`, `docs/ARCHITECTURE.md` and `docs/ER-DIAGRAM.md` describe the source, layer flow and EF relationships. README now records PostgreSQL and main workflow verification plus current screenshots.
-- `docs/API-DOCUMENTATION.md` provides the implemented route/role reference and verification boundary; `docs/POSTGRESQL-LOCAL-SETUP.md` gives hidden-prompt role/database setup steps. The API docs, setup guide, `docs/HOW-TO-RUN.md`, and Postman environment consistently use port 5080.
-- `postman/ExamSphere.postman_collection.json`, `ExamSphere.postman_environment.json` and `postman/README.md` define a 27-request role workflow and negative cases. Newman completed the main workflow with 27 requests, 55 assertions and zero failures. The separate six-request edge-case collection remains pending.
+- `docs/API-DOCUMENTATION.md` provides the implemented route/role reference and actual PostgreSQL/Newman outcomes; `docs/POSTGRESQL-LOCAL-SETUP.md` gives password-safe role/database setup steps. The API docs, setup guide, `docs/HOW-TO-RUN.md`, and Postman environment consistently use port 5080.
+- The primary Newman collection passed 27 requests and 55 assertions. The six-request edge-case collection passed ten assertions for repeat submission, one result per attempt and pre-window rejection.
 - `backend/Program.cs` configures centralized ProblemDetails, Swagger Bearer support, restricted CORS, login rate limit (5/minute/IP), monitoring rate limit (60/minute/user+attempt), `TimeProvider`, and workspace-local Data Protection keys. The Development signing key generated when unset is random per process; production requires a configured key of at least 32 characters.
 - `DemoDataSeeder` is opt-in and Development-only. It hashes locally configured passwords and creates 3 users, 1 subject, 10 four-option questions and one daily exam/assignment; it does not reset existing passwords. `.env.local` double-underscore keys are normalized for the .NET configuration provider.
 
@@ -68,18 +72,18 @@
 - Health: GET /api/health returned 200 with status=ok and databaseConfigured=true.
 - Role authentication: Administrator, Examiner and Student each logged in successfully using local seed configuration. A protected GET /api/auth/me returned the matching role for each. Tokens and passwords were kept out of output.
 - Newman/Postman main collection: 27/27 requests executed, 55/55 assertions passed, 0 failures. This covered account creation and login, subject and MCQ creation, scheduled exam creation/assignment/publication, attempt start and deadline, student answer confidentiality, invalid cross-question option rejection, answer save, activity recording/review, submission, zero score for an unanswered question, result publication/visibility, 403 role denial and anonymous 401.
-- Postman collection defect fixed: three requests contained duplicate JSON event keys, which caused the pre-request script to be discarded. Merged the pre-request and test events; the final Newman run reports 3 pre-request scripts executed with 0 failures. An earlier run also used a temporary baseUrl without /api and returned 404; the final run used the documented API base URL.
+- The supplementary collection initially discarded its scheduled-date pre-request because one item had duplicate JSON `event` keys. After merging the events, the pre-request ran and all ten assertions passed. An earlier diagnostic run used a base URL without `/api`; the successful main run used the documented URL.
+- Automatic finalization: a one-minute exam started through the API and was finalized by the running background worker. The Examiner received one `Automatic` result; its unanswered question scored zero.
 - Build/unit evidence: backend build and 34/34 xUnit tests passed in the earlier implementation milestone; Oxlint also passed earlier. After linking the SVG favicon, `npm run build` passed again with Vite 8.4.3 (2,238 modules, zero errors).
-- Browser verification: Microsoft Edge completed Administrator dashboard/user view, Examiner dashboard/content/exam/results views, and Student dashboard/exam list/attempt/answer save/submission/published-result views. The Student attempt was resumed from persisted PostgreSQL state; the UI showed one saved answer, a second answer saved through the UI, and the result was published and visible. Screenshots include `admin-dashboard.png`, `admin-users.png`, `examiner-content.png`, `student-answer-saved.png`, `student-submission.png`, `examiner-published-result.png` and `student-published-result.png`.
+- Browser verification: Microsoft Edge completed Administrator dashboard/user view, Examiner dashboard/content/exam/results views, and Student dashboard/exam list/attempt/answer save/submission/published-result views. The Student attempt was resumed from persisted PostgreSQL state; the UI showed one saved answer, a second answer saved through the UI, and the result was published and visible. Screenshots include `admin-dashboard.png`, `admin-users.png`, `examiner-content.png`, `student-answer-saved.png`, `student-attempt-resumed.png`, `student-submission.png`, `examiner-published-result.png` and `student-published-result.png`.
+- Student results follow-up: a fresh Edge session signed in as the Student, received three published result records from `/api/results`, displayed the same three rows in “My results”, and reported zero page errors. Refreshed `screenshots/student-published-result.png` from that browser state.
 - Browser run follow-up: the console 404 was the browser's automatic `/favicon.ico` request because the existing `/favicon.svg` was not linked. Added the icon link in `frontend/index.html`; Edge then returned `/favicon.svg` with HTTP 200 and the page had zero failed resources. Repeated browser logins returned the expected HTTP 429 with `Retry-After: 60`; automation waited and retried.
-- Agent 2 owns PostgreSQL integration/concurrency/security suite and further API documentation. This session has not edited those backend files or docs/API-DOCUMENTATION.md.
+- The separate backend specialist's PostgreSQL integration/concurrency/security results are not yet available. This session did not change backend source or migration files.
 - The GitHub collaborator `ricrbhopal` was previously verified with write permission. The exact official problem-statement release time is still not independently confirmed, so the 24-hour repository rule remains unresolved.
 ## Current blockers / next work
 
-1. Run the separate six-request Postman edge-case collection and record its actual outcome.
-2. Finish required documentation and GitHub/PDF compliance review. `ricrbhopal` write access is verified; the exact problem release timestamp remains unknown, so the 24-hour comparison cannot yet be confirmed.
-3. Review Agent 2's isolated integration/security tests and refreshed API documentation before integrating any shared backend files or migrations.
-4. Keep the final competition hour protected for testing, compliance review and submission preparation.
+1. The exact official problem-statement release timestamp is unavailable. Public repository status, meaningful commit history and organizer write access are verified, but the 24-hour creation rule remains unresolved.
+2. Review the separate backend specialist's isolated integration/security results when available. Coordinate before integrating any shared backend files or migrations.
 ## Workspace notes
 
 - Some empty, untracked directories remain nested under `backend` from an initial path mistake. They contain no files and are not in Git; shell policy rejected removing them.

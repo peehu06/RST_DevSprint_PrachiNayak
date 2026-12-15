@@ -8,10 +8,10 @@ This guide describes the implementation and verification evidence in this reposi
 |---|---|---|
 | React/Vite frontend | Production build passed after the favicon fix; Oxlint passed in the earlier milestone | Edge signed in as all three seeded roles and completed Student attempt, answer save, submission, Examiner publication and Student result visibility. Screenshots are saved under `screenshots/`. |
 | ASP.NET Core API | Implemented; backend build passed in the prior milestone | Controllers, services, DTOs, validation, JWT authorization, rate limits and ProblemDetails are present. Health returned 200 with PostgreSQL configured. |
-| PostgreSQL schema | `InitialCreate` applied to local `examsphere_db` | The existing migration and Development seeder ran successfully. The 27-request API workflow exercised persisted database writes. Agent 2 owns additional integration/concurrency tests. |
-| Automated tests | Prior xUnit run passed 34/34 | Those unit tests do not prove PostgreSQL concurrency, worker restart recovery or all protected-resource cases. Agent 2's PostgreSQL suite is pending. |
+| PostgreSQL schema | `InitialCreate` applied to local `examsphere_db` | The existing migration and Development seeder ran successfully. The 27-request API workflow exercised persisted database writes. The separate backend specialist owns additional integration/concurrency tests. |
+| Automated tests | Prior xUnit run passed 34/34 | Those unit tests do not prove PostgreSQL concurrency, worker restart recovery or all protected-resource cases. The separate backend specialist's PostgreSQL suite is pending. |
 | Runtime smoke checks | Health returned 200; `/auth/me` returned the expected role for all three local accounts | EF migration, seed, Newman and browser requests confirmed database access. Repeated test logins received HTTP 429 with `Retry-After`; automation waited rather than bypassing the configured limit. |
-| Postman collection | Main 27-request collection executed | Newman reported 27/27 requests and 55/55 assertions passing. The separate six-request edge-case collection has not run. |
+| Postman collections | Main and requirement edge cases executed | Primary Newman run: 27/27 requests and 55/55 assertions. Supplement: 6/6 requests and 10/10 assertions, including repeat submission and early-start rejection. |
 | Demo seed/accounts | Opt-in Development seeder ran against PostgreSQL | Three accounts, one subject, ten questions and one exam were created. Password values stayed in ignored local configuration. |
 | Optional SignalR / AI monitoring | Not implemented | Not required for the current core milestone; no face recognition or recording exists. |
 
@@ -142,7 +142,7 @@ The total score could be manipulated if taken from the browser. The API calculat
 
 ### Tests and current demo
 
-Unit tests cover exam start eligibility boundaries and deadline calculation. Newman created a scheduled exam, assigned the Student, published it, started an attempt and verified the persisted deadline and server-calculated total marks. PostgreSQL contention/race checks and the early-start edge-case collection remain pending.
+Unit tests cover exam start eligibility boundaries and deadline calculation. Newman created a scheduled exam, assigned the Student, published it, started an attempt and verified the persisted deadline and server-calculated total marks. The six-request edge-case collection verified a published future exam cannot be started early (HTTP 409). A separate one-minute exam was finalized by the live worker and produced one `Automatic` result with zero marks for the unanswered question. PostgreSQL contention/race and restart-recovery checks remain pending.
 
 **Judge demo:** create a subject and questions, create a draft with a future start/end, assign a Student ID, publish, then log in as that assigned Student. Attempt to assign a non-Student or publish an exam with no active assignments to show server rejection. Requires a migrated/configured database.
 
@@ -185,7 +185,7 @@ The test/build commands initially overlapped and the test compiler could not wri
 
 ### Tests and current demo
 
-The prior 34/34 xUnit run covers default/capped deadline calculation, exact/after-deadline rules, eligibility, MCQ scoring, cross-question option rejection and answer-key-safe DTO shape. Newman verified PostgreSQL-backed manual submission, answer persistence, zero for an unanswered question, result calculation, publication and Student visibility. Edge verified answer saving, later resume from persisted state, submission and publication. Background recovery/restart and concurrent writer tests are not yet verified here; Agent 2 owns the integration/concurrency suite.
+The prior 34/34 xUnit run covers default/capped deadline calculation, exact/after-deadline rules, eligibility, MCQ scoring, cross-question option rejection and answer-key-safe DTO shape. Newman verified PostgreSQL-backed manual submission, answer persistence, zero for an unanswered question, result calculation, publication and Student visibility. Edge verified answer saving, later resume from persisted state, submission and publication. A fresh Student browser session displayed all three API-returned results with zero page errors. Background recovery/restart and concurrent writer tests are not yet verified here; the separate backend specialist owns that suite.
 
 **Judge demo:** as the assigned Student, start or resume the exam, show the persisted selected option and timer, submit, then sign in as the Examiner to publish the result. The exact-deadline and background restart paths are implemented but require separate tests; do not claim they were demonstrated in this browser run.
 
@@ -250,11 +250,11 @@ Requests send the same JSON DTOs and bearer tokens used by the React frontend an
 
 ### Technical challenge, test evidence and live use
 
-The first Newman runs exposed two issues: one diagnostic run used a base URL without `/api`, and three collection items had duplicate JSON `event` keys so their pre-request scripts were discarded. The collection items were corrected to keep pre-request and test scripts in one `event` array. With the documented `/api` base URL, the actual result was **27/27 requests, 55/55 assertions, zero failures** against the Development API and PostgreSQL. The separate six-request requirements edge-case collection is pending execution.
+The first Newman runs exposed two issues: one diagnostic run used a base URL without `/api`, and a supplementary item had duplicate JSON `event` keys so its scheduled-date pre-request script was discarded. The main collection passed **27/27 requests and 55/55 assertions**. After merging the supplementary pre-request and test events, the six-request PDF edge-case collection passed **6/6 requests and 10/10 assertions** against the Development API and PostgreSQL.
 
 **Likely question:** “Have these Postman tests passed?”
 
-**Short English answer:** “The main 27-request Newman collection passed all 55 assertions against the PostgreSQL-backed API. The separate edge-case collection is still pending.”
+**Short English answer:** “The primary Newman collection passed all 55 assertions, and the six-request requirements collection passed all ten assertions against the PostgreSQL-backed API.”
 
 ## Milestone 7 — Safe opt-in Development demo seeding
 
@@ -339,7 +339,7 @@ The top-level README now reflects the actual implementation and evidence rather 
 - [`docs/ER-DIAGRAM.md`](docs/ER-DIAGRAM.md): entity relationships and model constraints.
 - [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md): local DB, migration and opt-in demo seed instructions.
 
-This documentation milestone does not change API/database behavior. The migration, seed and main API workflow are now verified against local PostgreSQL. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The 34/34 xUnit and frontend build/lint results are from the earlier implementation milestone; Agent 2's additional PostgreSQL integration tests are pending.
+This documentation milestone does not change API/database behavior. The migration, seed and main API workflow are now verified against local PostgreSQL. Use the README/architecture diagram to explain layers and the ER diagram to show how an attempt and result relate. The 34/34 xUnit and frontend build/lint results are from the earlier implementation milestone; the separate backend specialist's additional PostgreSQL integration tests are pending.
 
 ## Milestone 9 — Browser login-page render before database setup
 
@@ -370,7 +370,7 @@ The API started in Development at port 5080 with connection settings in ignored 
 
 EF Core 10.0.15 applied the migration successfully. The seeder logged the expected counts. Administrator, Examiner and Student each logged in; a protected `/api/auth/me` returned the matching role. Newman completed **27/27 requests and 55/55 assertions with zero failures** against PostgreSQL. The request chain created an Examiner and Student, subject, MCQs, exam, assignment, attempt, answer, activity, result and publication.
 
-The first Newman runs exposed a temporary base URL missing `/api` and duplicate JSON `event` keys that discarded pre-request scripts. The base URL was corrected and the three event arrays were merged; the final run executed all three pre-request scripts. The separate six-request requirements edge-case collection remains unrun.
+The first Newman runs exposed a temporary base URL missing `/api` and duplicate JSON `event` keys that discarded pre-request scripts. The base URL was corrected and duplicate events were merged. The final primary run passed 27/27 requests and 55/55 assertions; the separate six-request requirements collection passed 6/6 requests and 10/10 assertions.
 
 ### Security and demo guidance
 
@@ -531,7 +531,7 @@ if (!response.ok) throw new Error(payload?.detail || payload?.title || `Request 
 3. **What is returned for an unanswered question?** — “It receives zero marks and increments the unanswered count.”
 4. **Can an Examiner read another Examiner’s result or activity log?** — “No. The service filters both by the examination’s subject owner.”
 5. **Does `health: ok` mean PostgreSQL is working?** — “No. Health reports whether the connection string is configured. We separately verified access by applying the migration, seeding data and running Newman against PostgreSQL.”
-6. **Which tests prove database row-lock behavior?** — “Newman proves the sequential API workflow. Agent 2 owns the PostgreSQL integration and concurrency suite, so I will not claim row-lock contention passed until those results are recorded.”
+6. **Which tests prove database row-lock behavior?** — “Newman proves the sequential API workflow. The separate backend specialist owns the PostgreSQL integration and concurrency suite, so I will not claim row-lock contention passed until those results are recorded.”
 7. **What if the finalization worker was down at the deadline?** — “The code scans overdue attempts at startup, and late answer/read/submit paths can finalize on demand. The actual process-restart recovery scenario still needs PostgreSQL verification.”
 
 ## Live judge walkthrough
@@ -546,8 +546,8 @@ PostgreSQL, the migration and Development seed are ready. Start the API at port 
 
 ## Pending work and statements to avoid
 
-- The main Postman workflow and primary browser exam/result workflow are verified. Do not claim the separate six-request edge-case collection, automatic-finalization restart recovery, PostgreSQL contention/concurrency or browser-generated monitoring-event persistence has passed.
-- The favicon 404 was fixed and a follow-up browser resource check passed. The edge-case collection and reliability tests remain pending.
+- The main Postman workflow and six-request edge-case collection are verified. Do not claim automatic-finalization restart recovery, PostgreSQL contention/concurrency or browser-generated monitoring-event persistence has passed.
+- The favicon 404 was fixed and a follow-up browser resource check passed. Fresh Student UI verification showed all three API-returned published results with zero page errors; restart/concurrency tests remain pending with the separate backend specialist.
 - The exact official problem release timestamp is still unverified; see `PROGRESS.md` before claiming the repository met the 24-hour creation window.
 - Do not say optional SignalR or AI monitoring exists; it does not.
 - Do not describe browser monitoring as tamper-proof or proof of cheating.

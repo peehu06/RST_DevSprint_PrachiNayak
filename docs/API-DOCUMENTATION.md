@@ -152,6 +152,125 @@ Content-Type: application/json
 
 Activity events are `TabHidden`, `WindowBlurred`, `FullscreenExited`, `CopyAttempted`, `PasteAttempted`, and `ContextMenuOpened`. They are best-effort human-review signals, not proof of misconduct and do not automatically penalize a Student.
 
-## Testing and current verification boundary
+## Representative request/response examples
 
-The xUnit suite has 34 passing unit tests for business rules, access helpers, DTO confidentiality, seed definitions and local configuration key mapping. Swagger route/anonymous-auth smoke checks have passed. PostgreSQL migration, data CRUD, role logins, transaction/concurrency behavior, seeder execution, Postman collection and browser end-to-end flow are pending local DB credentials and migration application. Record actual outcomes in `PROGRESS.md`; do not treat the example requests or expected Postman assertions as test results.
+All examples use `http://localhost:5080/api`. Protected routes require `Authorization: Bearer <accessToken>` from the login response. Example IDs and timestamps are illustrative.
+
+Create a role account as an Administrator:
+
+```http
+POST /api/users
+Content-Type: application/json
+Authorization: Bearer <administrator-token>
+```
+
+```json
+{ "fullName": "Demo Examiner", "email": "examiner@example.test", "password": "<local-password>", "role": "Examiner" }
+```
+
+```json
+{ "id": 2, "fullName": "Demo Examiner", "email": "examiner@example.test", "role": "Examiner", "isActive": true, "createdAtUtc": "2026-12-15T08:00:00Z" }
+```
+
+Create a subject and a four-option MCQ as an Examiner:
+
+```http
+POST /api/subjects
+Authorization: Bearer <examiner-token>
+Content-Type: application/json
+```
+
+```json
+{ "name": "Mathematics", "description": "Algebra practice" }
+```
+
+```json
+{ "id": 3, "name": "Mathematics", "description": "Algebra practice", "ownerUserId": 2, "isActive": true, "createdAtUtc": "2026-12-15T08:01:00Z" }
+```
+
+```http
+POST /api/questions
+Authorization: Bearer <examiner-token>
+Content-Type: application/json
+```
+
+```json
+{
+  "subjectId": 3,
+  "text": "What is 2 + 2?",
+  "marks": 1,
+  "difficulty": "Easy",
+  "options": [
+    { "text": "3", "isCorrect": false },
+    { "text": "4", "isCorrect": true },
+    { "text": "5", "isCorrect": false },
+    { "text": "6", "isCorrect": false }
+  ]
+}
+```
+
+The authorized staff response contains option IDs and `isCorrect`; student attempt responses contain only option ID, text and order.
+
+Assign a Student and record an activity event:
+
+```http
+PUT /api/exams/4/assignments
+Authorization: Bearer <examiner-token>
+Content-Type: application/json
+```
+
+```json
+{ "studentIds": [7] }
+```
+
+```json
+[{ "id": 5, "examinationId": 4, "studentId": 7, "studentFullName": "Demo Student", "studentEmail": "student@example.test", "isActive": true, "assignedAtUtc": "2026-12-15T08:02:00Z" }]
+```
+
+```http
+POST /api/attempts/9/activity
+Authorization: Bearer <student-token>
+Content-Type: application/json
+```
+
+```json
+{ "eventType": "TabHidden", "warningShown": true }
+```
+
+```json
+{ "id": 22, "examId": 4, "attemptId": 9, "studentId": 7, "studentFullName": "Demo Student", "eventType": "TabHidden", "receivedAtUtc": "2026-12-15T08:10:00Z", "warningShown": true }
+```
+
+A published result example:
+
+```json
+{
+  "id": 12,
+  "examAttemptId": 9,
+  "examinationId": 4,
+  "examTitle": "Mathematics assessment",
+  "studentId": 7,
+  "studentFullName": "Demo Student",
+  "totalMarks": 10,
+  "obtainedMarks": 8,
+  "percentage": 80,
+  "correctAnswers": 8,
+  "incorrectAnswers": 1,
+  "unansweredQuestions": 1,
+  "isPassed": true,
+  "isPublished": true,
+  "submittedAtUtc": "2026-12-15T08:20:00Z",
+  "submissionMode": "Manual",
+  "calculatedAtUtc": "2026-12-15T08:20:00Z"
+}
+```
+
+## Runtime verification evidence (2026-12-15)
+
+The Development API was exercised against PostgreSQL 17 using the existing `examsphere_db` database and the `20261215063249_InitialCreate` EF migration. The app role connected successfully, and the Development seeder completed with three demo role accounts, one subject, ten questions and one published assigned exam. The API health route returned `200` with `status=ok` and `databaseConfigured=true`. Administrator, Examiner and Student each signed in successfully; protected `/auth/me` returned the matching role.
+
+Newman ran the primary collection with **27/27 requests and 55/55 assertions passing**. The separate six-request requirements collection passed **6/6 requests and 10/10 assertions**. It verified idempotent repeat submission, exactly one result for the attempt, future exam creation/assignment/publication, and rejection of an early start with `409`. A separate one-minute exam completed through the hosted worker as `AutoFinalized`; its examiner result was `Automatic`, had one unanswered question scored at zero, and exactly one result row. Browser and submission evidence is tracked in [`PROGRESS.md`](../PROGRESS.md) and [`REQUIREMENTS-CHECKLIST.md`](../REQUIREMENTS-CHECKLIST.md).
+
+A fresh Edge Student session then received three published results from `GET /api/results`; all three appeared in the “My results” table and the browser reported zero page errors. The current capture is [`screenshots/student-published-result.png`](../screenshots/student-published-result.png).
+
+The earlier unit run passed 34 tests. This runtime evidence does not establish concurrent-writer, process-restart recovery, or the separate PostgreSQL integration-suite results; those remain tracked in `PROGRESS.md`. The examples above are illustrative contracts; the counts in this section are actual executions.
