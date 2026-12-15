@@ -1,5 +1,7 @@
 # ExamSphere
 
+[![CI](https://github.com/peehu06/RST_DevSprint_PrachiNayak/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/peehu06/RST_DevSprint_PrachiNayak/actions/workflows/ci.yml)
+
 ExamSphere is a role-based examination application built for the RST DevSprint. The current source includes Administrator/Examiner/Student workflows for accounts, question banks, scheduled exams, timed attempts, review-only activity logging and results.
 
 ## Current verification status

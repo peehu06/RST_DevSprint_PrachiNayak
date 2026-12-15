@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: .NET backend and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: examsphere_backend_hardening_test
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d examsphere_backend_hardening_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      EXAMSPHERE_TEST_CONNECTION: Host=localhost;Port=5432;Database=examsphere_backend_hardening_test;Username=postgres
+      EXAMSPHERE_TEST_ADMIN_CONNECTION: Host=localhost;Port=5432;Database=examsphere_backend_hardening_test;Username=postgres
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore backend and test dependencies
+        run: |
+          dotnet restore backend/ExamSphere.Api.csproj
+          dotnet restore tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj
+          dotnet restore tests/ExamSphere.Api.IntegrationTests/ExamSphere.Api.IntegrationTests.csproj
+
+      - name: Verify YuNet model, license, and OpenCvSharp runtime
+        shell: bash
+        run: |
+          echo "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  backend/Models/YuNet/face_detection_yunet_2023mar.onnx" | sha256sum --check
+          grep -qi "MIT License" backend/Models/YuNet/LICENSE
+          grep -q 'OpenCvSharp4.runtime.linux-x64' backend/ExamSphere.Api.csproj
+          grep -q '4.13.0.20260627' backend/ExamSphere.Api.csproj
+
+      - name: Build backend and test projects
+        run: |
+          dotnet build backend/ExamSphere.Api.csproj --configuration Release --no-restore
+          dotnet build tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj --configuration Release --no-restore
+          dotnet build tests/ExamSphere.Api.IntegrationTests/ExamSphere.Api.IntegrationTests.csproj --configuration Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test tests/ExamSphere.Api.Tests/ExamSphere.Api.Tests.csproj --configuration Release --no-build
+
+      - name: Run PostgreSQL integration tests
+        run: dotnet test tests/ExamSphere.Api.IntegrationTests/ExamSphere.Api.IntegrationTests.csproj --configuration Release --no-build
+
+  frontend:
+    name: React lint and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend for production
+        run: npm run build
